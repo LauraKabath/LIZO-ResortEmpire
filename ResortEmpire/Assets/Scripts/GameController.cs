@@ -894,6 +894,18 @@ public sealed class GameController : MonoBehaviour
             this);
     }
 
+    // The building unlock notification was answered (View Building or Later).
+    // Stored in the save, so it does not come back after loading. An unanswered one does.
+    public void MarkUnlockNoticeSeen(BuildingType type)
+    {
+        if (!EnsureReady()) return;
+        BuildingData building = Data.GetBuilding(type);
+        if (building == null || building.unlockNoticeSeen) return;
+
+        building.unlockNoticeSeen = true;
+        RequestSave("unlock notification answered");
+    }
+
     public void SetUpgradeSuggestionOpen(bool isOpen)
     {
         // Answered (Later or Upgrade Now): it no longer comes back after loading.

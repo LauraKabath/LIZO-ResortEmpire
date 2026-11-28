@@ -9,6 +9,7 @@ public sealed class BuildingData
     public bool availableToPurchase;
     public int level;
     public int assignedWorkerId; // -1 means no worker (prototype: max 1)
+    public bool unlockNoticeSeen; // The unlock notification was answered (View Building or Later).
 
     public BuildingData(BuildingType type, bool owned, bool availableToPurchase, int level = 1)
     {

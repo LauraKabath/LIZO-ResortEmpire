@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,9 +25,6 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
     [Header("Buttons")]
     [SerializeField] private Button viewBuildingButton;
     [SerializeField] private Button closeButton;
-
-    // Prevents duplicate notifications in the same game session.
-    private readonly HashSet<int> shownAfterWaves = new HashSet<int>();
 
     private BuildingType? unlockedBuilding;
     public event Action Closed;
@@ -94,9 +90,6 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
 
         int completedWave = gameController.Data.nextWaveNumber - 1;
 
-        if (shownAfterWaves.Contains(completedWave))
-            return;
-
         BuildingType building;
 
         if (completedWave == 3)
@@ -106,7 +99,9 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
         else
             return;
 
-        // Check whether the building is available and not owned.
+        // Check whether the building is available, not owned, and the notification
+        // was not answered yet. The answer is kept in the save file, so it is not shown
+        // again after loading; an unanswered notification is shown again.
         bool available = false;
 
         foreach (BuildingData data in gameController.Data.buildings)
@@ -114,11 +109,15 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
             if (data.type != building)
                 continue;
 
-            available = data.availableToPurchase && !data.owned;
+            available = data.availableToPurchase && !data.owned && !data.unlockNoticeSeen;
             break;
         }
 
         if (!available)
+            return;
+
+        // Already showing this building (e.g. the phase was announced twice on load).
+        if (IsOpen && unlockedBuilding == building)
             return;
 
         BuildingDefinition definition =
@@ -133,7 +132,6 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
         }
 
         unlockedBuilding = building;
-        shownAfterWaves.Add(completedWave);
 
         UpdateNotification(definition, building);
 
@@ -204,6 +202,10 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
     {
         if (panelRoot == null || !panelRoot.activeSelf)
             return;
+
+        // View Building and Later both answer the notification; remember it in the save.
+        if (gameController != null && unlockedBuilding.HasValue)
+            gameController.MarkUnlockNoticeSeen(unlockedBuilding.Value);
 
         panelRoot.SetActive(false);
 
