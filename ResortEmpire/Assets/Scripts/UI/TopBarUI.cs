@@ -16,6 +16,9 @@ public sealed class TopBarUI : MonoBehaviour
     [SerializeField] private TMP_Text gemsValue;
     [SerializeField] private TMP_Text materialsValue;
 
+    [Header("Formats")]
+    [SerializeField] private string energyFormat = "{0}/{1}";
+
     private ResortData lastData;
     private bool hasSnapshot;
     private int lastCoins;
@@ -24,6 +27,7 @@ public sealed class TopBarUI : MonoBehaviour
     private int lastReputation;
     private int lastGems;
     private int lastMaterials;
+    private int lastMaxEnergy;
 
     private void Awake()
     {
@@ -50,7 +54,7 @@ public sealed class TopBarUI : MonoBehaviour
         bool newData = !ReferenceEquals(lastData, data);
 
         RefreshIfChanged(coinsValue, data.coins, ref lastCoins, newData);
-        RefreshIfChanged(energyValue, data.energy, ref lastEnergy, newData);
+        RefreshEnergy(data.energy, gameController.MaxEnergy, newData);
         RefreshIfChanged(resortValueValue, data.resortValue, ref lastResortValue, newData);
         RefreshIfChanged(reputationValue, data.reputation, ref lastReputation, newData);
         RefreshIfChanged(gemsValue, data.gems, ref lastGems, newData);
@@ -60,6 +64,16 @@ public sealed class TopBarUI : MonoBehaviour
         hasSnapshot = true;
     }
 
+    private void RefreshEnergy(int value, int max, bool newData)
+    {
+        if (energyValue != null &&
+            (!hasSnapshot || newData || value != lastEnergy || max != lastMaxEnergy))
+            energyValue.text = string.Format(energyFormat, value, max);
+
+        lastEnergy = value;
+        lastMaxEnergy = max;
+    }
+
     private void RefreshIfChanged(TMP_Text label, int value, ref int previous, bool newData)
     {
         if (label != null && (!hasSnapshot || newData || value != previous))
@@ -67,4 +81,5 @@ public sealed class TopBarUI : MonoBehaviour
 
         previous = value;
     }
+
 }
