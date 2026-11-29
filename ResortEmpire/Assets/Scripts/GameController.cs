@@ -25,6 +25,7 @@ public sealed class GameController : MonoBehaviour
 
     [SerializeField, Min(0)] private int startingEnergy = 5;
     [SerializeField, Min(0)] private int startingResortValue;
+    [SerializeField, Min(1)] private int maxEnergy = 50;
 
     [Header("Debugging")] [SerializeField] private bool logPhaseChanges = true;
     [SerializeField] private bool logGeneratedNeeds = true;
@@ -112,6 +113,8 @@ public sealed class GameController : MonoBehaviour
     // Public interface for SCRUM-206 (Energy boost button UI).
     public int EnergyBoostCost => energyBoostCost;
     public float EnergyBoostDurationSeconds => energyBoostDurationSeconds;
+    public int MaxEnergy => maxEnergy;
+    public int LastEnergyAdded { get; private set; }
 
     public bool HasUsedEnergyBoost(BuildingType type) =>
         waveSimulation != null && waveSimulation.HasUsedEnergyBoost(type);
@@ -162,6 +165,13 @@ public sealed class GameController : MonoBehaviour
         Debug.Log($"[SCRUM-205] Boosted {type} for {energyBoostDurationSeconds:F1}s " +
                   $"at x{energyBoostSpeedMultiplier:F2} speed. Cost: {energyBoostCost} Energy.", this);
         return true;
+    }
+    // Adds Energy up to maxEnergy. Returns how much was actually added.
+    private int AddEnergy(int amount)
+    {
+        int before = Data.energy;
+        Data.energy = Mathf.Min(Data.energy + Mathf.Max(0, amount), maxEnergy);
+        return Data.energy - before;
     }
 
     // ---------- Sudden Rush ----------
@@ -536,6 +546,7 @@ public sealed class GameController : MonoBehaviour
                 save = null;
 
             resortData = save != null ? save.resort : CreateNewGameData();
+            resortData.energy = Mathf.Min(resortData.energy, maxEnergy);
             ValidateBuildingLevels();
             Workers = new WorkerRoster(resortData, GetBuildingDefinition,
                 initialSettings != null ? initialSettings.WorkerCapPercent : WorkerRoster.DefaultCapPercent,
@@ -1045,10 +1056,8 @@ public sealed class GameController : MonoBehaviour
         {
             // Validate all additions before modifying any resource.
             int newCoins = checked(Data.coins + LastWaveReward.Coins);
-            int newEnergy = checked(Data.energy + LastWaveReward.Energy);
             int newValue = checked(Data.resortValue + LastWaveReward.ResortValue);
             Data.coins = newCoins;
-            Data.energy = newEnergy;
             Data.resortValue = newValue;
         }
         catch (OverflowException)
@@ -1057,12 +1066,14 @@ public sealed class GameController : MonoBehaviour
             return false;
         }
 
+        LastEnergyAdded = AddEnergy(LastWaveReward.Energy);
+
         rewardClaimed = true;
         error = null;
         RequestSave("rewards claimed");
         Debug.Log($"Claimed wave {LastWaveReward.WaveNumber} rewards: " +
-                  $"{LastWaveReward.Coins} Coins, {LastWaveReward.Energy} Energy, " +
-                  $"{LastWaveReward.ResortValue} Resort Value.", this);
+          $"{LastWaveReward.Coins} Coins, {LastEnergyAdded}/{LastWaveReward.Energy} Energy " +
+          $"(max {maxEnergy}), {LastWaveReward.ResortValue} Resort Value.", this);
         return true;
     }
 
@@ -1272,4 +1283,4 @@ public sealed class GameController : MonoBehaviour
         if (session != null)
             session.PhaseChanged -= HandlePhaseChanged;
     }
-}
+}
