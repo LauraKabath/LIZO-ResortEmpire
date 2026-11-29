@@ -131,6 +131,32 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
@@ -138,10 +164,10 @@ TextureImporter:
       name: Button_icons_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 681
-        width: 520
-        height: 343
+        x: 25
+        y: 717
+        width: 492
+        height: 261
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -160,10 +186,10 @@ TextureImporter:
       name: Button_icons_1
       rect:
         serializedVersion: 2
-        x: 519
-        y: 693
-        width: 498
-        height: 331
+        x: 523
+        y: 718
+        width: 492
+        height: 261
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -182,10 +208,10 @@ TextureImporter:
       name: Button_icons_2
       rect:
         serializedVersion: 2
-        x: 1017
-        y: 678
-        width: 519
-        height: 346
+        x: 1019
+        y: 717
+        width: 500
+        height: 261
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -204,10 +230,10 @@ TextureImporter:
       name: Button_icons_3
       rect:
         serializedVersion: 2
-        x: 0
-        y: 342
-        width: 520
-        height: 344
+        x: 24
+        y: 395
+        width: 492
+        height: 261
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -226,10 +252,10 @@ TextureImporter:
       name: Button_icons_4
       rect:
         serializedVersion: 2
-        x: 522
-        y: 342
-        width: 494
-        height: 333
+        x: 524
+        y: 395
+        width: 492
+        height: 261
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -248,10 +274,10 @@ TextureImporter:
       name: Button_icons_5
       rect:
         serializedVersion: 2
-        x: 1014
-        y: 342
-        width: 522
-        height: 343
+        x: 1020
+        y: 395
+        width: 500
+        height: 261
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -270,10 +296,10 @@ TextureImporter:
       name: Button_icons_6
       rect:
         serializedVersion: 2
-        x: 0
-        y: 5
-        width: 519
-        height: 337
+        x: 23
+        y: 73
+        width: 492
+        height: 261
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -292,10 +318,10 @@ TextureImporter:
       name: Button_icons_7
       rect:
         serializedVersion: 2
-        x: 517
-        y: 0
-        width: 497
-        height: 342
+        x: 522
+        y: 73
+        width: 492
+        height: 261
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -314,10 +340,10 @@ TextureImporter:
       name: Button_icons_8
       rect:
         serializedVersion: 2
-        x: 1017
-        y: 0
-        width: 519
-        height: 342
+        x: 1021
+        y: 73
+        width: 500
+        height: 261
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}

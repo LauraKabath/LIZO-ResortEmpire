@@ -6261,7 +6261,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 100}
+  m_SizeDelta: {x: 0, y: 120}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &960903503
 MonoBehaviour:
@@ -6276,13 +6276,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
   m_Padding:
-    m_Left: 0
-    m_Right: 0
-    m_Top: 0
+    m_Left: 5
+    m_Right: 5
+    m_Top: 15
     m_Bottom: 0
   m_ChildAlignment: 0
   m_Spacing: 10
-  m_ChildForceExpandWidth: 1
+  m_ChildForceExpandWidth: 0
   m_ChildForceExpandHeight: 1
   m_ChildControlWidth: 0
   m_ChildControlHeight: 0
@@ -45111,6 +45111,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 357807361205452693, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 1495930709, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
     - target: {fileID: 976012431620261680, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -45206,6 +45210,14 @@ PrefabInstance:
     - target: {fileID: 2233266657434369106, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2324657461995385057, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 7820740265255899547, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
+    - target: {fileID: 2324657461995385057, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
+      propertyPath: m_PreserveAspect
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2330551856180087895, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
       propertyPath: m_AnchorMax.y
@@ -45420,9 +45432,13 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 775890066, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
     - target: {fileID: 4217492650494066233, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
-      propertyPath: m_SpriteState.m_HighlightedSprite
+      propertyPath: m_SpriteState.m_SelectedSprite
       value: 
       objectReference: {fileID: 1495930709, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
+    - target: {fileID: 4217492650494066233, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
+      propertyPath: m_SpriteState.m_HighlightedSprite
+      value: 
+      objectReference: {fileID: 1809567293, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
     - target: {fileID: 4594289422810067309, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -45576,9 +45592,13 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 5612734572234773832, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
     - target: {fileID: 4796939036133268363, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
-      propertyPath: m_SpriteState.m_HighlightedSprite
+      propertyPath: m_SpriteState.m_SelectedSprite
       value: 
       objectReference: {fileID: -8377401727793115646, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
+    - target: {fileID: 4796939036133268363, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
+      propertyPath: m_SpriteState.m_HighlightedSprite
+      value: 
+      objectReference: {fileID: -7581286909237782072, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
     - target: {fileID: 4815674773542003087, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
       propertyPath: m_Transition
       value: 2
@@ -45592,9 +45612,13 @@ PrefabInstance:
       value: 
       objectReference: {fileID: -322252999, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
     - target: {fileID: 4815674773542003087, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
-      propertyPath: m_SpriteState.m_HighlightedSprite
+      propertyPath: m_SpriteState.m_SelectedSprite
       value: 
       objectReference: {fileID: 7820740265255899547, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
+    - target: {fileID: 4815674773542003087, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
+      propertyPath: m_SpriteState.m_HighlightedSprite
+      value: 
+      objectReference: {fileID: -1871585199, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
     - target: {fileID: 4952286100767642551, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -45831,6 +45855,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7206205129693726340, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -8377401727793115646, guid: 0dd7cb46181c20249936934e9332c8f3, type: 3}
     - target: {fileID: 7498654790407889336, guid: 1a58ea8ce3af8b547827a9cffa128011, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
