@@ -17,6 +17,12 @@ public sealed class WaveNeedsPanel : MonoBehaviour
         public Button button; // tlačidlo Manage otvorí prideľovanie Workerov
         [Tooltip("Riadok sa zobrazí až keď je budova pre túto potrebu kúpená.")]
         public bool requiresUnlock;
+
+        // What the row shows now, so the UI is only touched when something changes.
+        [System.NonSerialized] public bool visible;
+        [System.NonSerialized] public int shownFilled = -1;
+        [System.NonSerialized] public int shownTotal = -1;
+        [System.NonSerialized] public ServiceLoadState shownState;
     }
 
     [SerializeField] private GameObject panelRoot;
@@ -257,7 +263,7 @@ public sealed class WaveNeedsPanel : MonoBehaviour
         EnsureRosterSubscribed();
 
         foreach (Row row in rows)
-            row.root.SetActive(false);
+            row.visible = false;
 
         foreach (WaveNeedData need in wave.needs)
         {
@@ -268,26 +274,33 @@ public sealed class WaveNeedsPanel : MonoBehaviour
                 // Optional needs are shown only in waves that request them from an owned building.
                 if (row.requiresUnlock && (need.demandTotal == 0 || !IsNeedUnlocked(need.need))) continue;
 
-                row.root.SetActive(true);
+                row.visible = true;
+
+                ServiceLoad load = monitor?.Get(need.need);
+                ServiceLoadState state = load != null ? load.State : ServiceLoadState.NORMAL;
+
+                // This runs every frame. Rewriting the text and re-enabling the row each time made the
+                // whole panel rebuild its layout, so the row is only updated when its content changes.
+                if (row.shownFilled == need.filled && row.shownTotal == need.demandTotal && row.shownState == state)
+                    continue;
+                row.shownFilled = need.filled;
+                row.shownTotal = need.demandTotal;
+                row.shownState = state;
 
                 string text = $"{row.label} {need.filled}/{need.demandTotal}";
                 Color color = normalColor;
                 bool showManage = false;
 
-                ServiceLoad load = monitor?.Get(need.need);
-                if (load != null)
+                switch (state)
                 {
-                    switch (load.State)
-                    {
-                        case ServiceLoadState.BOTTLENECK:
-                            color = bottleneckColor;
-                            showManage = true;        // len tlačidlo Manage
-                            break;
-                        case ServiceLoadState.RECOVERING:
-                            color = recoveringColor;
-                            text += " (recovering)";  // tlačidlo zmizne
-                            break;
-                    }
+                    case ServiceLoadState.BOTTLENECK:
+                        color = bottleneckColor;
+                        showManage = true;        // len tlačidlo Manage
+                        break;
+                    case ServiceLoadState.RECOVERING:
+                        color = recoveringColor;
+                        text += " (recovering)";  // tlačidlo zmizne
+                        break;
                 }
 
                 row.valueText.text = text;
@@ -296,5 +309,8 @@ public sealed class WaveNeedsPanel : MonoBehaviour
                     row.button.gameObject.SetActive(showManage);
             }
         }
+
+        foreach (Row row in rows)
+            if (row.root.activeSelf != row.visible) row.root.SetActive(row.visible);
     }
 }
