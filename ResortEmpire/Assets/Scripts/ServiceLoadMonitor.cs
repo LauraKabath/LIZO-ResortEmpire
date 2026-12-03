@@ -51,6 +51,7 @@ public sealed class ServiceLoadMonitor
     private readonly WaveData wave;
     private readonly ResortData resort;
     private readonly List<ServiceLoad> loads = new List<ServiceLoad>();
+    private readonly List<BuildingData> buildings = new List<BuildingData>(); // Same order as loads.
     private double lastUpdateSeconds;
 
     public IReadOnlyList<ServiceLoad> Loads => loads;
@@ -62,7 +63,11 @@ public sealed class ServiceLoadMonitor
         this.wave = wave ?? throw new ArgumentNullException(nameof(wave));
         this.resort = resort ?? throw new ArgumentNullException(nameof(resort));
         foreach (WaveNeedData need in wave.needs)
+        {
             loads.Add(new ServiceLoad(need.need, need.building));
+            // Looked up once: Update runs every frame and must not search or allocate.
+            buildings.Add(resort.GetBuilding(need.building));
+        }
 
         // A loaded wave keeps its bottleneck history, so the upgrade suggestion stays correct.
         if (saved != null && saved.Count == loads.Count)
@@ -104,7 +109,12 @@ public sealed class ServiceLoadMonitor
         return snapshots;
     }
 
-    public ServiceLoad Get(NeedType need) => loads.Find(load => load.Need == need);
+    public ServiceLoad Get(NeedType need)
+    {
+        foreach (ServiceLoad load in loads)
+            if (load.Need == need) return load;
+        return null;
+    }
 
     public void Update()
     {
@@ -151,7 +161,7 @@ public sealed class ServiceLoadMonitor
                 : ServiceLoadState.NORMAL;
 
             // Assigning a Worker is free and instant, so it is suggested before more capacity.
-            BuildingData building = resort.GetBuilding(need.building);
+            BuildingData building = buildings[index];
             bool staffed = building != null && building.assignedWorkerId != -1;
             BottleneckCause cause = state != ServiceLoadState.BOTTLENECK ? BottleneckCause.NONE
                 : staffed ? BottleneckCause.INSUFFICIENT_CAPACITY
