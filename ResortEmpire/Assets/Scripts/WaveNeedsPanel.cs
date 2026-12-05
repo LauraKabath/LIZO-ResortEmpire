@@ -14,7 +14,14 @@ public sealed class WaveNeedsPanel : MonoBehaviour
         public string label;
         public GameObject root;
         public TMP_Text valueText;
+        [Tooltip("Line between the count and the bar: why the need struggles. Hidden while it is fine.")]
+        public TMP_Text causeText;
         public Button button; // tlačidlo Manage otvorí prideľovanie Workerov
+        [Tooltip("Speed Up for a building that has a Worker but is too small (Low capacity).")]
+        public Button boostButton;
+        public TMP_Text boostLabel;
+        [Tooltip("Fill of the progress bar under the value. Its width follows served / total.")]
+        public Image progressFill;
         [Tooltip("Riadok sa zobrazí až keď je budova pre túto potrebu kúpená.")]
         public bool requiresUnlock;
 
@@ -23,6 +30,19 @@ public sealed class WaveNeedsPanel : MonoBehaviour
         [System.NonSerialized] public int shownFilled = -1;
         [System.NonSerialized] public int shownTotal = -1;
         [System.NonSerialized] public ServiceLoadState shownState;
+        [System.NonSerialized] public BottleneckCause shownCause;
+        [System.NonSerialized] public BottleneckCause shownRecoveringFrom;
+        [System.NonSerialized] public BoostView shownBoost = BoostView.Unknown;
+    }
+
+    // What the row's Speed Up button shows.
+    public enum BoostView
+    {
+        Unknown,
+        Hidden,
+        Ready,     // can be used now
+        Blocked,   // relevant, but not now (not enough Energy, wave paused)
+        Active     // running on this building
     }
 
     [SerializeField] private GameObject panelRoot;
@@ -32,6 +52,23 @@ public sealed class WaveNeedsPanel : MonoBehaviour
     [SerializeField] private Color normalColor = Color.white;
     [SerializeField] private Color bottleneckColor = Color.red;
     [SerializeField] private Color recoveringColor = new Color(1f, 0.7f, 0.2f);
+
+    [Header("Bottleneck cause labels")]
+    [Tooltip("Shown on the row while the building has no Worker. Keep it short for mobile.")]
+    [SerializeField] private string missingWorkerLabel = "No Worker";
+    [Tooltip("Shown on the row while the building has a Worker but is still too small.")]
+    [SerializeField] private string insufficientCapacityLabel = "Low capacity";
+    [Tooltip("Shown on the row while its queue is shrinking after a bottleneck.")]
+    [SerializeField] private string recoveringLabel = "Catching up";
+
+    [Header("Progress bar")]
+    [Tooltip("Fill colour while the need is fine. Bottleneck and recovering use the colours above.")]
+    [SerializeField] private Color progressNormalColor = new Color(0.42f, 0.76f, 0.27f);
+
+    [Header("Speed Up")]
+    [Tooltip("{0} is the Energy cost.")]
+    [SerializeField] private string boostReadyFormat = "BOOST {0}";
+    [SerializeField] private string boostActiveLabel = "BOOSTED";
 
     [Header("Worker allocation")]
     [SerializeField] private WorkerAllocationPanelUI workerAllocationPanel;
@@ -56,9 +93,9 @@ public sealed class WaveNeedsPanel : MonoBehaviour
 
         foreach (Row row in rows)
         {
-            if (row.button == null) continue;
             NeedType need = row.need;
-            row.button.onClick.AddListener(() => OnRowClicked(need));
+            if (row.button != null) row.button.onClick.AddListener(() => OnRowClicked(need));
+            if (row.boostButton != null) row.boostButton.onClick.AddListener(() => OnBoostClicked(need));
         }
 
         if (alertRoot != null) alertRoot.SetActive(false);
@@ -153,7 +190,7 @@ public sealed class WaveNeedsPanel : MonoBehaviour
 
     private void HandleWorkersChanged()
     {
-        game?.ServiceLoad?.Update();
+        game?.RefreshServiceLoad();
         if (panelRoot.activeSelf) Refresh();
     }
 
@@ -207,6 +244,75 @@ public sealed class WaveNeedsPanel : MonoBehaviour
             workerAllocationPanel.Open(load.Building);
     }
 
+    // Speed Up from the row: the same Energy boost as the building popup's button.
+    private void OnBoostClicked(NeedType need)
+    {
+        ServiceLoad load = game != null && game.ServiceLoad != null ? game.ServiceLoad.Get(need) : null;
+        if (load == null) return;
+
+        if (!game.TryActivateEnergyBoost(load.Building, out string error))
+            Debug.LogWarning(error, this);
+
+        foreach (Row row in rows)
+            if (row.need == need) row.shownBoost = BoostView.Unknown; // redraw the button now
+    }
+
+    // Speed Up is offered only where it is the fix: a building that has a Worker but is too small,
+    // while it is a bottleneck or still catching up from one. Hidden once used, as on the building.
+    private BoostView GetBoostView(ServiceLoad load)
+    {
+        if (load == null || game == null) return BoostView.Hidden;
+
+        bool lowCapacity =
+            (load.State == ServiceLoadState.BOTTLENECK && load.Cause == BottleneckCause.INSUFFICIENT_CAPACITY) ||
+            (load.State == ServiceLoadState.RECOVERING && load.RecoveringFrom == BottleneckCause.INSUFFICIENT_CAPACITY);
+        if (!lowCapacity) return BoostView.Hidden;
+
+        if (game.IsEnergyBoostActive(load.Building)) return BoostView.Active;
+        if (game.HasUsedEnergyBoost(load.Building)) return BoostView.Hidden;
+
+        // Energy is checked first: the block reason builds a new string when Energy is short,
+        // and this runs every frame.
+        if (game.Data == null || game.Data.energy < game.EnergyBoostCost) return BoostView.Blocked;
+        return game.GetEnergyBoostBlockReason(load.Building) == null ? BoostView.Ready : BoostView.Blocked;
+    }
+
+    private void ApplyBoostView(Row row, BoostView view)
+    {
+        if (row.boostButton == null) return;
+
+        bool show = view == BoostView.Ready || view == BoostView.Blocked || view == BoostView.Active;
+        if (row.boostButton.gameObject.activeSelf != show) row.boostButton.gameObject.SetActive(show);
+        if (!show) return;
+
+        row.boostButton.interactable = view == BoostView.Ready;
+        if (row.boostLabel != null)
+            row.boostLabel.text = view == BoostView.Active
+                ? boostActiveLabel
+                : string.Format(boostReadyFormat, game.EnergyBoostCost);
+    }
+
+    // The fill is stretched from the left edge to served / total, so its rounded ends keep their shape.
+    private void ApplyProgress(Row row, WaveNeedData need, ServiceLoadState state)
+    {
+        if (row.progressFill == null) return;
+
+        float progress = need.demandTotal > 0 ? Mathf.Clamp01((float)need.filled / need.demandTotal) : 0f;
+        RectTransform fill = row.progressFill.rectTransform;
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = new Vector2(progress, 1f);
+        fill.offsetMin = Vector2.zero;
+        fill.offsetMax = Vector2.zero;
+        row.progressFill.enabled = progress > 0f;
+
+        row.progressFill.color = state switch
+        {
+            ServiceLoadState.BOTTLENECK => bottleneckColor,
+            ServiceLoadState.RECOVERING => recoveringColor,
+            _ => progressNormalColor
+        };
+    }
+
     // Used by the Sudden Rush prompt to sit beside the rushed need's row.
     public RectTransform GetVisibleRowRect(NeedType need)
     {
@@ -236,6 +342,31 @@ public sealed class WaveNeedsPanel : MonoBehaviour
         foreach (Row row in rows)
             if (row.need == need) return row.label;
         return need.ToString();
+    }
+
+    private string GetCauseLabel(BottleneckCause cause) => cause switch
+    {
+        BottleneckCause.MISSING_WORKER => missingWorkerLabel,
+        BottleneckCause.INSUFFICIENT_CAPACITY => insufficientCapacityLabel,
+        _ => null
+    };
+
+    // The cause has its own line between the count and the bar. The line is hidden while the need
+    // is fine, and the row's layout centres what is left, so other rows never move.
+    private static void ApplyCause(Row row, string label, Color color)
+    {
+        bool show = !string.IsNullOrEmpty(label);
+        if (row.causeText == null)
+        {
+            // Not wired in the prefab: fall back to the count line, so the cause is never lost.
+            if (show) row.valueText.text += $" - {label}";
+            return;
+        }
+
+        if (row.causeText.gameObject.activeSelf != show) row.causeText.gameObject.SetActive(show);
+        if (!show) return;
+        row.causeText.text = label;
+        row.causeText.color = color;
     }
 
     // Potreba je odomknutá, ak je kúpená aspoň jedna budova, ktorá ju obsluhuje.
@@ -278,35 +409,53 @@ public sealed class WaveNeedsPanel : MonoBehaviour
 
                 ServiceLoad load = monitor?.Get(need.need);
                 ServiceLoadState state = load != null ? load.State : ServiceLoadState.NORMAL;
+                BottleneckCause cause = load != null ? load.Cause : BottleneckCause.NONE;
+                BottleneckCause recoveringFrom = load != null ? load.RecoveringFrom : BottleneckCause.NONE;
+                BoostView boost = GetBoostView(load);
 
                 // This runs every frame. Rewriting the text and re-enabling the row each time made the
                 // whole panel rebuild its layout, so the row is only updated when its content changes.
-                if (row.shownFilled == need.filled && row.shownTotal == need.demandTotal && row.shownState == state)
+                // The cause is compared too: it can change while the row stays a bottleneck
+                // (a Worker is assigned, but the building is still too slow).
+                if (row.shownFilled == need.filled && row.shownTotal == need.demandTotal &&
+                    row.shownState == state && row.shownCause == cause &&
+                    row.shownRecoveringFrom == recoveringFrom && row.shownBoost == boost)
                     continue;
                 row.shownFilled = need.filled;
                 row.shownTotal = need.demandTotal;
                 row.shownState = state;
+                row.shownCause = cause;
+                row.shownRecoveringFrom = recoveringFrom;
+                row.shownBoost = boost;
 
-                string text = $"{row.label} {need.filled}/{need.demandTotal}";
                 Color color = normalColor;
+                string causeLine = null;
                 bool showManage = false;
 
                 switch (state)
                 {
                     case ServiceLoadState.BOTTLENECK:
                         color = bottleneckColor;
-                        showManage = true;        // len tlačidlo Manage
+                        // Manage moves a Worker, so it is offered only when the Worker is missing.
+                        // A building that is too small gets Speed Up instead (see GetBoostView).
+                        showManage = cause == BottleneckCause.MISSING_WORKER;
+                        // The cause stays on the row for as long as the bottleneck lasts,
+                        // so the player can read it after the alert has hidden.
+                        causeLine = GetCauseLabel(cause);
                         break;
                     case ServiceLoadState.RECOVERING:
                         color = recoveringColor;
-                        text += " (recovering)";  // tlačidlo zmizne
+                        causeLine = recoveringLabel;
                         break;
                 }
 
-                row.valueText.text = text;
+                row.valueText.text = $"{row.label} {need.filled}/{need.demandTotal}";
                 row.valueText.color = color;
+                ApplyCause(row, causeLine, color);
                 if (row.button != null)
                     row.button.gameObject.SetActive(showManage);
+                ApplyBoostView(row, boost);
+                ApplyProgress(row, need, state);
             }
         }
 
