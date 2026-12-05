@@ -156,8 +156,8 @@ public static class WaveEvaluator
                     score >= settings.threeStarThreshold ? 3 :
                     score >= settings.twoStarThreshold ? 2 : 1;
 
-        string success = $"All {best.CompletedCount} {best.Need} needs were served; " +
-                         $"average queue wait: {best.AverageWaitingSeconds:F1}s.";
+        string success = $"All {best.CompletedCount} {best.Need} needs were served. " +
+                         $"Average queue wait: {best.AverageWaitingSeconds:F1}s.";
        
         string improve = worst.AverageWaitingSeconds > 0
             ? $"Longest average wait: {worst.Need} " +

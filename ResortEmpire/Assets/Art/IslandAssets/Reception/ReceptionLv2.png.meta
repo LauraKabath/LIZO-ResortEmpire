@@ -1,10 +1,43 @@
 fileFormatVersion: 2
-guid: 19eb94f1c83b56d4989b17c10289d182
+guid: e6fb7a57a04f80e4d8211c5bd516e4a5
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 4507010150831683801
-    second: ReceptionLv2_0
+      213: 5540723243610998064
+    second: ReceptionLv2 1_0
+  - first:
+      213: -4514791257204085859
+    second: ReceptionLv2 1_1
+  - first:
+      213: -2302017991937611688
+    second: ReceptionLv2 1_2
+  - first:
+      213: -5085199411994118072
+    second: ReceptionLv2 1_3
+  - first:
+      213: -7917846888550374749
+    second: ReceptionLv2 1_4
+  - first:
+      213: -658176450922593975
+    second: ReceptionLv2 1_5
+  - first:
+      213: -4821175007679262415
+    second: ReceptionLv2 1_6
+  - first:
+      213: 8354952424638650039
+    second: ReceptionLv2 1_7
+  - first:
+      213: -57986157119150404
+    second: ReceptionLv2 1_8
+  - first:
+      213: -1469200096148843042
+    second: ReceptionLv2 1_9
+  - first:
+      213: -8382575135839327798
+    second: ReceptionLv2 1_10
+  - first:
+      213: 5059283631595213477
+    second: ReceptionLv2 1_11
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -84,7 +117,7 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: iOS
+    buildTarget: Standalone
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
@@ -110,33 +143,7 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: Standalone
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WebGL
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WindowsStoreApps
+    buildTarget: iOS
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
@@ -152,13 +159,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: ReceptionLv2_0
+      name: ReceptionLv2 1_0
       rect:
         serializedVersion: 2
-        x: 6
-        y: 2
-        width: 250
-        height: 241
+        x: 0
+        y: 5
+        width: 512
+        height: 501
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -167,8 +174,250 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 9d8f66f5add1c8e30800000000000000
-      internalID: 4507010150831683801
+      spriteID: 0350f2e1f6a94ec40800000000000000
+      internalID: 5540723243610998064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_1
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 487
+        width: 32
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9baf4f954d3851c0800000000000000
+      internalID: -4514791257204085859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_2
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 483
+        width: 34
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 858200c35d69d00e0800000000000000
+      internalID: -2302017991937611688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_3
+      rect:
+        serializedVersion: 2
+        x: 327
+        y: 454
+        width: 64
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 848b01cc31ebd69b0800000000000000
+      internalID: -5085199411994118072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_4
+      rect:
+        serializedVersion: 2
+        x: 452
+        y: 465
+        width: 43
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a2e50694382e1290800000000000000
+      internalID: -7917846888550374749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_5
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 495
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9414b3b4100bdd6f0800000000000000
+      internalID: -658176450922593975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_6
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 484
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 131594bcfdeb71db0800000000000000
+      internalID: -4821175007679262415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_7
+      rect:
+        serializedVersion: 2
+        x: 229
+        y: 478
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b610e9b6f0c2f370800000000000000
+      internalID: 8354952424638650039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_8
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 485
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb6e507b5edf13ff0800000000000000
+      internalID: -57986157119150404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_9
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 277
+        width: 34
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed51415fb4a5c9be0800000000000000
+      internalID: -1469200096148843042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_10
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 10
+        width: 20
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac96645a35c1bab80800000000000000
+      internalID: -8382575135839327798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ReceptionLv2 1_11
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 2
+        width: 35
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a25e2f58af263640800000000000000
+      internalID: 5059283631595213477
       vertices: []
       indices: 
       edges: []
@@ -187,7 +436,18 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      ReceptionLv2_0: 4507010150831683801
+      ReceptionLv2 1_0: 5540723243610998064
+      ReceptionLv2 1_1: -4514791257204085859
+      ReceptionLv2 1_10: -8382575135839327798
+      ReceptionLv2 1_11: 5059283631595213477
+      ReceptionLv2 1_2: -2302017991937611688
+      ReceptionLv2 1_3: -5085199411994118072
+      ReceptionLv2 1_4: -7917846888550374749
+      ReceptionLv2 1_5: -658176450922593975
+      ReceptionLv2 1_6: -4821175007679262415
+      ReceptionLv2 1_7: 8354952424638650039
+      ReceptionLv2 1_8: -57986157119150404
+      ReceptionLv2 1_9: -1469200096148843042
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

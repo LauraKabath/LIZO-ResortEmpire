@@ -1,19 +1,13 @@
 fileFormatVersion: 2
-guid: 8d6b7b23f3756694aae6eda6157aed24
+guid: c0c12516147b18a46bb974284b727a6e
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7735706181273153461
-    second: BeachBarLv2_0
+      213: -2788129458077700710
+    second: BeachBarLv2 1_0
   - first:
-      213: -470880872824883050
-    second: BeachBarLv2_1
-  - first:
-      213: 540177310004041226
-    second: BeachBarLv2_2
-  - first:
-      213: 6366283060120501825
-    second: BeachBarLv2_3
+      213: 1497333684670493032
+    second: BeachBarLv2 1_1
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -93,7 +87,7 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: iOS
+    buildTarget: Standalone
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
@@ -119,33 +113,7 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: Standalone
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WebGL
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WindowsStoreApps
+    buildTarget: iOS
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
@@ -161,13 +129,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: BeachBarLv2_0
+      name: BeachBarLv2 1_0
       rect:
         serializedVersion: 2
         x: 0
-        y: 18
-        width: 252
-        height: 238
+        y: 3
+        width: 510
+        height: 496
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -176,40 +144,18 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: b409b62b63045a490800000000000000
-      internalID: -7735706181273153461
+      spriteID: a9de97fa7039e49d0800000000000000
+      internalID: -2788129458077700710
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: BeachBarLv2_1
+      name: BeachBarLv2 1_1
       rect:
         serializedVersion: 2
-        x: 95
-        y: 235
-        width: 17
-        height: 9
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 6983fbb47581779f0800000000000000
-      internalID: -470880872824883050
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: BeachBarLv2_2
-      rect:
-        serializedVersion: 2
-        x: 199
-        y: 238
+        x: 481
+        y: 498
         width: 6
         height: 6
       alignment: 0
@@ -220,30 +166,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: a065486c6681f7700800000000000000
-      internalID: 540177310004041226
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: BeachBarLv2_3
-      rect:
-        serializedVersion: 2
-        x: 219
-        y: 223
-        width: 7
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 14eb11296b4995850800000000000000
-      internalID: 6366283060120501825
+      spriteID: 861f2019d0997c410800000000000000
+      internalID: 1497333684670493032
       vertices: []
       indices: 
       edges: []
@@ -262,10 +186,8 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      BeachBarLv2_0: -7735706181273153461
-      BeachBarLv2_1: -470880872824883050
-      BeachBarLv2_2: 540177310004041226
-      BeachBarLv2_3: 6366283060120501825
+      BeachBarLv2 1_0: -2788129458077700710
+      BeachBarLv2 1_1: 1497333684670493032
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
