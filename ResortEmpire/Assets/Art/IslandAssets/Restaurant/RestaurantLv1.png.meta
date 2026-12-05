@@ -5,6 +5,9 @@ TextureImporter:
   - first:
       213: -1031780459092653932
     second: RestaurantLv1_0
+  - first:
+      213: 5381018764227253158
+    second: RestaurantLv1_1
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -97,19 +100,6 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: iOS
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
     buildTarget: Android
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -123,20 +113,7 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: WebGL
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: WindowsStoreApps
+    buildTarget: iOS
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
@@ -155,10 +132,10 @@ TextureImporter:
       name: RestaurantLv1_0
       rect:
         serializedVersion: 2
-        x: 8
-        y: 14
-        width: 236
-        height: 233
+        x: 0
+        y: 26
+        width: 481
+        height: 468
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -169,6 +146,28 @@ TextureImporter:
       bones: []
       spriteID: 498c79993216ea1f0800000000000000
       internalID: -1031780459092653932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RestaurantLv1_1
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 489
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a31a736e083daa40800000000000000
+      internalID: 5381018764227253158
       vertices: []
       indices: 
       edges: []
@@ -188,6 +187,7 @@ TextureImporter:
       entries: []
     nameFileIdTable:
       RestaurantLv1_0: -1031780459092653932
+      RestaurantLv1_1: 5381018764227253158
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

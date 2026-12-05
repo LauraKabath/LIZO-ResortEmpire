@@ -56,19 +56,23 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     }
     
     private void OpenWorkers()
-    {
-        if (selected == null || gameController == null)
-            return;
+{
+    if (selected == null || gameController == null)
+        return;
 
-        if (!gameController.CanManageWorkers)
-            return;
-        
-        if (buildingUpgradePanel != null)
-            buildingUpgradePanel.Close();
+    if (!gameController.CanManageWorkers)
+        return;
 
-        if (workerAllocationPanel != null)
-            workerAllocationPanel.Open(selected.Type);
-    }
+    BuildingType type = selected.Type;   
+
+    if (buildingUpgradePanel != null)
+        buildingUpgradePanel.Close();
+
+    Hide();                              
+
+    if (workerAllocationPanel != null)
+        workerAllocationPanel.Open(type);
+}
     
     private void OpenUpgrade()
     {
