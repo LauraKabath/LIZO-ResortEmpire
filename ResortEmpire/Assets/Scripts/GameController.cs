@@ -103,6 +103,16 @@ public sealed class GameController : MonoBehaviour
     public UpgradeSuggestion LastUpgradeSuggestion { get; private set; }
     public ResortPhase Phase => session?.Phase ?? ResortPhase.AWAITING_WAVE;
 
+    // Re-evaluates bottlenecks right after Workers move, also while the wave is paused.
+    // The fill rates are refreshed first, otherwise a newly staffed building would still
+    // look too slow and be reported as a capacity bottleneck until the next Tick.
+    public void RefreshServiceLoad()
+    {
+        if (waveSimulation == null || ServiceLoad == null) return;
+        waveSimulation.RefreshFillRates();
+        ServiceLoad.Update();
+    }
+
     public bool CanStartWave => IsInitialized && session.CanStartWave &&
                                 waveCatalog.GetWave(Data.nextWaveNumber) != null;
 

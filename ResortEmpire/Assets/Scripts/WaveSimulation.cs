@@ -145,6 +145,15 @@ public sealed class WaveSimulation
         return true;
     }
 
+    // Recomputes every need's fill rate from the live Worker assignments and boosts.
+    // Tick does this on its own; call it when Workers move outside a Tick, so readers such as
+    // ServiceLoadMonitor do not see the old rate together with the new assignment.
+    public void RefreshFillRates()
+    {
+        for (int index = 0; index < services.Count; index++)
+            Data.needs[index].fillRate = Data.needs[index].capacity * services[index].ProgressPerSecond;
+    }
+
     private WaveBuildingService FindService(BuildingType type)
     {
         foreach (WaveBuildingService service in services)

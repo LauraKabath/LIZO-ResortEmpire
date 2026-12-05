@@ -50,6 +50,8 @@ public sealed class ServiceLoadSaveData
     public NeedType need;
     public ServiceLoadState state;
     public BottleneckCause cause;
+    // Missing in older saves, which load it as NONE.
+    public BottleneckCause recoveringFrom;
     public int peakQueue;
     public double secondsAsBottleneck;
     public double secondsMissingWorker;
