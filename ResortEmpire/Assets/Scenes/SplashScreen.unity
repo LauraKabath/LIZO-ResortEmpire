@@ -839,7 +839,7 @@ MonoBehaviour:
   loadingBar: {fileID: 1801901972}
   loadingText: {fileID: 443216495}
   mainMenuScene: MainMenu
-  minimumDisplayTime: 8
+  minimumDisplayTime: 4
 --- !u!1 &1801901970
 GameObject:
   m_ObjectHideFlags: 0
