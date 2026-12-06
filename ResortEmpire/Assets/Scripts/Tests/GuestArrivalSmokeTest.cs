@@ -116,6 +116,24 @@ public sealed class GuestArrivalSmokeTest : MonoBehaviour
         Check("After the first seconds guests arrive within a second of their need", onTime,
             $"worst delay {worstDelay:F2} s");
 
+        // SCRUM-235: the boat reaches the dock 3.5 s into the wave, nobody steps off before that.
+        const double boatSeconds = 3.5;
+        var withBoat = new List<GuestDeparture>();
+        GuestArrivalSchedule.PlanRegularDepartures(simulation.Data, travel, gap, withBoat, boatSeconds);
+        bool afterBoat = withBoat.Count == plan.Count, neverSooner = true, laterUnchanged = true, stillApart = true;
+        for (int index = 0; index < withBoat.Count && index < plan.Count; index++)
+        {
+            if (withBoat[index].Seconds < boatSeconds - Tolerance) afterBoat = false;
+            if (withBoat[index].Seconds < plan[index].Seconds - Tolerance) neverSooner = false;
+            if (index > 0 && withBoat[index].Seconds - withBoat[index - 1].Seconds < gap - Tolerance) stillApart = false;
+            if (plan[index].Seconds >= 30 && Math.Abs(withBoat[index].Seconds - plan[index].Seconds) > Tolerance)
+                laterUnchanged = false;
+        }
+        Check("No guest steps off before the boat is at the dock", afterBoat);
+        Check("Waiting for the boat never makes a guest leave sooner", neverSooner);
+        Check("Guests waiting for the boat still step off one by one", stillApart);
+        Check("Guests who leave well after the boat arrived keep their times", laterUnchanged);
+
         GuestArrivalSchedule.PlanRegularDepartures(simulation.Data, new[] { double.NaN, 3.75 }, gap, plan);
         Check("A need without a route gets no guests",
             plan.Count == 28 && plan.TrueForAll(guest => guest.NeedIndex == 1), "guests: " + plan.Count);

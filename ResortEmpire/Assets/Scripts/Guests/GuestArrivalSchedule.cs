@@ -47,9 +47,10 @@ public static class GuestArrivalSchedule
     // Fills `plan` with every regular guest of the wave, in the order they leave the dock.
     // `travelSecondsByNeed` is the walk to each need's building; NaN means there is no route, so
     // that need gets no guests. Guests leave at least `minGapSeconds` apart, so they step off the
-    // boat one by one instead of on top of each other.
+    // boat one by one instead of on top of each other. Nobody leaves before `earliestSeconds`,
+    // the wave time at which the boat is at the dock.
     public static void PlanRegularDepartures(WaveData wave, IReadOnlyList<double> travelSecondsByNeed,
-        double minGapSeconds, List<GuestDeparture> plan)
+        double minGapSeconds, List<GuestDeparture> plan, double earliestSeconds = 0d)
     {
         if (wave == null) throw new ArgumentNullException(nameof(wave));
         if (travelSecondsByNeed == null) throw new ArgumentNullException(nameof(travelSecondsByNeed));
@@ -67,7 +68,7 @@ public static class GuestArrivalSchedule
         }
 
         plan.Sort(CompareDepartures);
-        double earliest = 0d;
+        double earliest = Math.Max(0d, earliestSeconds);
         for (int index = 0; index < plan.Count; index++)
         {
             GuestDeparture guest = plan[index];

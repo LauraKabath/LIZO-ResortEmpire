@@ -84,6 +84,9 @@ public sealed class GuestArrivalVisuals : MonoBehaviour
 
     [SerializeField] private GameController gameController;
 
+    [Tooltip("Optional. Guests are shown stepping off only after this boat has reached the dock.")]
+    [SerializeField] private GuestBoatVisuals boat;
+
     [Header("Guests")]
     [Tooltip("Inactive child that every guest is copied from. Its sorting keeps guests under the UI.")]
     [SerializeField] private SpriteRenderer guestTemplate;
@@ -183,7 +186,8 @@ public sealed class GuestArrivalVisuals : MonoBehaviour
             travelSecondsByNeed.Add(routeByBuilding.TryGetValue(need.building, out Route route)
                 ? route.length / walkSpeed
                 : double.NaN);
-        GuestArrivalSchedule.PlanRegularDepartures(wave, travelSecondsByNeed, boardingGapSeconds, plan);
+        GuestArrivalSchedule.PlanRegularDepartures(wave, travelSecondsByNeed, boardingGapSeconds, plan,
+            boat != null ? boat.ArrivalSeconds : 0d);
     }
 
     private void SendDueGuests(WaveData wave)
