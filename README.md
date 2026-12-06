@@ -9,8 +9,8 @@ A 2D isometric mobile resort management game developed by **LIZO Project**.
 - **Game Engine:** Unity 6.3 LTS (6000.3.26f1)
 - **Target Platforms:** Android and iOS
 - **Orientation:** Landscape
-- **Development Status:** Sprint 3 Completed – Extended Gameplay Loop
-- **Current Version:** v0.3.0
+- **Development Status:** Sprint 4 Completed – Prototype Release
+- **Current Version:** v0.4.0
 
 ## Getting Started
 
@@ -58,7 +58,20 @@ A 2D isometric mobile resort management game developed by **LIZO Project**.
 - Reward claiming and continuation to subsequent waves.
 - Game End Panel after completing the configured wave sequence.
 
-**Note:** Save/Load functionality, building upgrades, and upgrade recommendations are planned for later development. The project is still under development.
+## Sprint 4 – Prototype Completion
+
+- Building upgrades from Level 1 to Level 3, including Coins costs, increased service capacity, Resort Value gains, and updated building visuals.
+- Upgrade Suggestion Panel recommending capacity improvements when a significant capacity bottleneck is detected.
+- Persistent Save/Load system covering resort progression, resources, building levels, Worker assignments, and wave states.
+- Automatic saving of gameplay progress, including support for restoring paused waves and continuing completed sessions.
+- Updated Wave Needs Panel with per-need progress bars, bottleneck causes (`No Worker` and `Low Capacity`), recovery indicators, Worker management shortcuts, and Energy boost controls.
+- Energy boosts that temporarily increase service speed during active waves.
+- Refined building visuals and UI presentation, including clearer building pop-ups and contextual panel visibility.
+- Guest boat arrival and departure animations integrated with wave progression.
+- Improved mobile UI behavior, SafeArea handling, and contextual information in the TopBar.
+- Final wave completion flow and persistent Game End Panel.
+
+**Note:** Version `v0.4.0` represents the completed course prototype. Additional gameplay systems planned for the MVP are not included in this release.
 
 ## Testing
 
@@ -90,7 +103,21 @@ During Sprint 3, the team performed:
 - Testing of Wave Complete and Game End Panel functionality.
 - Integration testing of the extended gameplay loop in the main game scene.
 
-The project has not yet undergone complete final MVP testing.
+### Sprint 4 – Prototype Release Validation
+
+The team performed:
+
+- End-to-end smoke testing of the prototype gameplay loop: **14/14 scenarios passed**.
+- Verification of new game initialization, wave preparation, forecasting, Worker allocation, and all eight guest waves.
+- Testing of building upgrades, Pool and Bungalows unlocks, Coins spending, rewards, and progression persistence.
+- Validation of Save/Load across gameplay phases, including restoring the final Game End Panel.
+- Verification of guest boat arrival and departure behavior, including consecutive waves and pause/resume interactions.
+- Testing of Wave Needs Panel progress, bottleneck and recovery indicators, Worker management, and Energy boosts.
+- Verification that Upgrade Suggestions appear for meaningful capacity bottlenecks and support both immediate upgrading and dismissal.
+- Additional UI checks for building purchase restrictions and modal text display.
+- Manual gameplay balance checks against prototype rules WR7 and WR8, using selected passive and fully upgraded wave scenarios.
+
+The prototype has completed release smoke testing. Full MVP testing remains outside the scope of this version.
 
 ## Development
 
