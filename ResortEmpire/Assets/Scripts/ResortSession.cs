@@ -29,7 +29,7 @@ public sealed class ResortSession
         BuildingData building = Data.GetBuilding(definition.Type);
         if (building == null || !building.availableToPurchase || building.owned)
             return "This building is unavailable.";
-        if (!CanUpgradeBuildings) return "Purchase during preparation or upgrades.";
+        if (!CanUpgradeBuildings) return "Purchase only between waves";
         int price = definition.GetCostCoins(PurchaseLevel);
         if (price < 0) return "This building has an invalid price.";
         if (Data.coins < price) return "Not enough Coins.";
