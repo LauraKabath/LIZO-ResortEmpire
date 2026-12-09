@@ -127,11 +127,28 @@ Team members should work on separate branches and submit their changes through P
 
 The visual assets used in Resort Empire are generated using **OpenAI's ChatGPT** and prepared for integration into Unity by **LIZO Project**.
 
-The project is currently developed for non-commercial educational purposes. No third-party asset packs have been used.
+The project is currently developed for non-commercial educational purposes. AI-generated visual assets are used in accordance with [OpenAI's Terms of Use](https://openai.com/policies/terms-of-use/) and applicable copyright laws.
 
-AI-generated assets are used in accordance with [OpenAI's Terms of Use](https://openai.com/policies/terms-of-use/) and applicable copyright laws.
+### Music Assets
 
-Any third-party assets added in the future will be documented with their respective sources and licenses.
+The background music used in Resort Empire was obtained from **Pixabay** under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
+
+| File | Track | Author | Source |
+|---|---|---|---|
+| `MainMenu_Theme.mp3` | Tropical House | lvymusic | [Pixabay](https://pixabay.com/music/soft-house-tropical-house-121742/) |
+| `Gameplay_Theme.mp3` | a gangster into hawai 110 | 17132017 | [Pixabay](https://pixabay.com/music/island-a-gangster-into-hawai-110-209266/) |
+
+Both tracks were downloaded on December 9, 2026, and are integrated into the Unity project for offline playback.
+
+The Pixabay Content License permits using music as part of a larger creative work, including games, subject to its license restrictions. Standalone redistribution of the original audio files is not permitted.
+
+License references:
+- [Pixabay Content License – Summary](https://pixabay.com/service/license-summary/)
+- [Pixabay Terms of Service](https://pixabay.com/service/terms/)
+
+License information and source pages were documented by the contributor at the time of download.
+
+Any additional third-party assets will be documented with their respective sources and license conditions.
 
 ## Git Workflow
 
