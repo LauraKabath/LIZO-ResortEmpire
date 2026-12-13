@@ -105,12 +105,25 @@ public sealed class ResortSession
     internal int GetWorkerHireCost(int baseCost, int costStep) =>
         checked(Math.Max(0, baseCost) + Math.Max(0, costStep) * Math.Max(0, Data.hiredWorkers));
 
-    // Checked in this order: phase, cap, Coins. At the cap no amount of Coins helps.
-    internal WorkerHireStatus GetWorkerHireStatus(WorkerRoster roster, int baseCost, int costStep)
+    // A hired Worker can only start on a building with an empty slot.
+    private bool HasFreeSlotForHire(WorkerRoster roster, BuildingType target)
+    {
+        if (roster.GetFreeSlots(target) <= 0) return false;
+
+        // For now a building holds only one Worker, so a semi-occupied building is refused.
+        // Remove this check once a building can hold several Workers.
+        BuildingData building = Data.GetBuilding(target);
+        return building != null && building.assignedWorkerId == -1;
+    }
+
+    // Checked in this order: phase, cap, free slot, Coins. At the cap no amount of Coins helps.
+    internal WorkerHireStatus GetWorkerHireStatus(WorkerRoster roster, BuildingType target,
+        int baseCost, int costStep)
     {
         if (roster == null) throw new ArgumentNullException(nameof(roster));
         if (!CanUpgradeBuildings) return WorkerHireStatus.NotBetweenWaves;
         if (roster.Workers.Count >= roster.WorkerCap) return WorkerHireStatus.AtCap;
+        if (!HasFreeSlotForHire(roster, target)) return WorkerHireStatus.NoFreeSlot;
         if (Data.coins >= GetWorkerHireCost(baseCost, costStep))
             return WorkerHireStatus.Affordable;
         else
@@ -125,17 +138,18 @@ public sealed class ResortSession
             case WorkerHireStatus.Affordable: return null;
             case WorkerHireStatus.NotAffordable: return "Not enough Coins.";
             case WorkerHireStatus.AtCap: return "Upgrade buildings to open more shifts";
+            case WorkerHireStatus.NoFreeSlot: return "No free slot in this building.";
             default: return "Hire only between waves";
         }
     }
 
-    // Adds one Worker for Coins. It starts on `target` when that building is owned and has a free
-    // slot; otherwise (or with no target) it waits among the free Workers. Failure changes nothing.
-    internal bool TryHireWorker(WorkerRoster roster, BuildingType? target, int baseCost, int costStep,
+    // Adds one Worker for Coins straight onto `target`, which needs an empty slot.
+    // Failure changes nothing.
+    internal bool TryHireWorker(WorkerRoster roster, BuildingType target, int baseCost, int costStep,
         out int workerId, out string error)
     {
         workerId = -1;
-        error = GetWorkerHireBlockReason(GetWorkerHireStatus(roster, baseCost, costStep));
+        error = GetWorkerHireBlockReason(GetWorkerHireStatus(roster, target, baseCost, costStep));
         if (error != null) return false;
 
         int cost = GetWorkerHireCost(baseCost, costStep);
@@ -144,8 +158,11 @@ public sealed class ResortSession
 
         var worker = new WorkerData(id, default) { isAssigned = false };
         Data.workers.Add(worker);
-        if (target.HasValue)
-            WorkerAllocation.TryAssign(Data, id, target.Value, out _); // a full building keeps it free
+        if (!WorkerAllocation.TryAssign(Data, id, target, out error))
+        {
+            Data.workers.Remove(worker); // undo, so a failed hire leaves nothing behind
+            return false;
+        }
 
         Data.coins -= cost;
         Data.hiredWorkers++;

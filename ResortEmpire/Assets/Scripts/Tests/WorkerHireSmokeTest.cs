@@ -3,7 +3,7 @@ using System.Reflection;
 using UnityEngine;
 
 /// Run from component context menu outside Play Mode.
-/// Hiring extra Workers for Coins, up to the 80 % cap.
+/// Hiring extra Workers for Coins, up to the 80 % cap, only into a building with an empty slot.
 /// The prototype buildings have one slot each, so the real game is always at the cap. Most checks
 /// therefore use test-only building definitions with two slots per level.
 public sealed class WorkerHireSmokeTest : MonoBehaviour
@@ -25,20 +25,27 @@ public sealed class WorkerHireSmokeTest : MonoBehaviour
             var prototypeSession = new ResortSession(prototype);
             var prototypeRoster = new WorkerRoster(prototype, type => oneSlot);
             Check("Prototype buildings are already at the cap",
-                prototypeSession.GetWorkerHireStatus(prototypeRoster, BaseCost, CostStep) == WorkerHireStatus.AtCap,
-                ref passed, ref failed);
+                prototypeSession.GetWorkerHireStatus(prototypeRoster, BuildingType.BeachBar, BaseCost, CostStep) ==
+                WorkerHireStatus.AtCap, ref passed, ref failed);
             Check("Hiring at the cap fails and changes nothing",
-                !prototypeSession.TryHireWorker(prototypeRoster, null, BaseCost, CostStep, out _, out string error) &&
+                !prototypeSession.TryHireWorker(prototypeRoster, BuildingType.BeachBar, BaseCost, CostStep,
+                    out _, out string error) &&
                 error == "Upgrade buildings to open more shifts" && prototype.coins == 10000 &&
                 prototype.workers.Count == 2 && prototype.hiredWorkers == 0, ref passed, ref failed);
 
-            // Two slots per building: 3 buildings -> 6 slots -> cap 4, so two Workers can be hired.
+            // Reception has 1 slot, the other buildings 2: 5 slots -> cap 4.
+            // Start: Reception full (1/1), Restaurant semi-occupied (1/2), Beach Bar empty (0/2).
             ResortData resort = ResortData.CreatePrototypeStart(399, 5, 0);
             var session = new ResortSession(resort);
-            var roster = new WorkerRoster(resort, type => twoSlots);
+            var roster = new WorkerRoster(resort, type =>
+            {
+                if (type == BuildingType.Reception) return oneSlot;
+                else return twoSlots;
+            });
             int changes = 0;
             roster.Changed += () => changes++;
             BuildingData beachBar = resort.GetBuilding(BuildingType.BeachBar);
+            BuildingData restaurant = resort.GetBuilding(BuildingType.Restaurant);
 
             Check("Cap counts every slot of owned buildings", roster.WorkerCap == 4 && resort.workers.Count == 2,
                 ref passed, ref failed);
@@ -46,8 +53,8 @@ public sealed class WorkerHireSmokeTest : MonoBehaviour
                 ref passed, ref failed);
 
             Check("Too few Coins: Not affordable",
-                session.GetWorkerHireStatus(roster, BaseCost, CostStep) == WorkerHireStatus.NotAffordable,
-                ref passed, ref failed);
+                session.GetWorkerHireStatus(roster, BuildingType.BeachBar, BaseCost, CostStep) ==
+                WorkerHireStatus.NotAffordable, ref passed, ref failed);
             Check("A failed purchase does not change Coins or Workers",
                 !session.TryHireWorker(roster, BuildingType.BeachBar, BaseCost, CostStep, out _, out error) &&
                 error == "Not enough Coins." && resort.coins == 399 && resort.workers.Count == 2 &&
@@ -57,36 +64,55 @@ public sealed class WorkerHireSmokeTest : MonoBehaviour
             resort.coins = 1000;
             session.TryStartWave();
             Check("During a wave: Not between waves",
-                session.GetWorkerHireStatus(roster, BaseCost, CostStep) == WorkerHireStatus.NotBetweenWaves,
-                ref passed, ref failed);
+                session.GetWorkerHireStatus(roster, BuildingType.BeachBar, BaseCost, CostStep) ==
+                WorkerHireStatus.NotBetweenWaves, ref passed, ref failed);
             Check("Hiring during a wave fails and changes nothing",
-                !session.TryHireWorker(roster, null, BaseCost, CostStep, out _, out error) &&
+                !session.TryHireWorker(roster, BuildingType.BeachBar, BaseCost, CostStep, out _, out error) &&
                 error == "Hire only between waves" && resort.coins == 1000 && resort.workers.Count == 2,
                 ref passed, ref failed);
             session.PrepareWaveForTesting(1);
 
-            Check("Enough Coins under the cap: Affordable",
-                session.GetWorkerHireStatus(roster, BaseCost, CostStep) == WorkerHireStatus.Affordable,
-                ref passed, ref failed);
-            Check("Hire to a free building takes the price and places the Worker there",
+            Check("Full building: No free slot, hiring fails and changes nothing",
+                session.GetWorkerHireStatus(roster, BuildingType.Reception, BaseCost, CostStep) ==
+                WorkerHireStatus.NoFreeSlot &&
+                !session.TryHireWorker(roster, BuildingType.Reception, BaseCost, CostStep, out _, out error) &&
+                error == "No free slot in this building." && resort.coins == 1000 &&
+                resort.workers.Count == 2 && changes == 0, ref passed, ref failed);
+            Check("Semi-occupied building: No free slot for now (one Worker per building)",
+                session.GetWorkerHireStatus(roster, BuildingType.Restaurant, BaseCost, CostStep) ==
+                WorkerHireStatus.NoFreeSlot, ref passed, ref failed);
+            Check("Building that is not owned: No free slot",
+                session.GetWorkerHireStatus(roster, BuildingType.Pool, BaseCost, CostStep) ==
+                WorkerHireStatus.NoFreeSlot, ref passed, ref failed);
+
+            Check("Empty building, enough Coins, under the cap: Affordable",
+                session.GetWorkerHireStatus(roster, BuildingType.BeachBar, BaseCost, CostStep) ==
+                WorkerHireStatus.Affordable, ref passed, ref failed);
+            Check("Hire takes the price and places the Worker on the empty building",
                 session.TryHireWorker(roster, BuildingType.BeachBar, BaseCost, CostStep, out int hiredId, out error) &&
                 error == null && resort.coins == 600 && resort.workers.Count == 3 && resort.hiredWorkers == 1 &&
                 beachBar.assignedWorkerId == hiredId && resort.GetWorker(hiredId).isAssigned &&
                 resort.GetWorker(hiredId).assignedBuilding == BuildingType.BeachBar && changes == 1,
                 ref passed, ref failed);
-
             Check("Each hire makes the next one more expensive", session.GetWorkerHireCost(BaseCost, CostStep) == 600,
                 ref passed, ref failed);
-            Check("Hire to an occupied building leaves the Worker free",
-                session.TryHireWorker(roster, BuildingType.Reception, BaseCost, CostStep, out hiredId, out error) &&
-                resort.coins == 0 && resort.workers.Count == 4 && !resort.GetWorker(hiredId).isAssigned &&
-                resort.GetBuilding(BuildingType.Reception).assignedWorkerId == 1 &&
-                roster.GetAvailableWorkers().Count == 1, ref passed, ref failed);
+            Check("After the hire that building is no longer empty",
+                session.GetWorkerHireStatus(roster, BuildingType.BeachBar, BaseCost, CostStep) ==
+                WorkerHireStatus.NoFreeSlot, ref passed, ref failed);
+
+            // Moving the Restaurant Worker out leaves the Restaurant empty, so it can take a hire.
+            WorkerAllocation.TryUnassign(resort, 2, out _);
+            Check("A building emptied by moving its Worker can take a hire",
+                session.TryHireWorker(roster, BuildingType.Restaurant, BaseCost, CostStep, out hiredId, out error) &&
+                resort.coins == 0 && resort.workers.Count == 4 && resort.hiredWorkers == 2 &&
+                restaurant.assignedWorkerId == hiredId, ref passed, ref failed);
 
             resort.coins = 100000;
+            WorkerAllocation.TryUnassign(resort, 1, out _); // Reception is empty again
             Check("At the cap even rich players cannot hire",
-                session.GetWorkerHireStatus(roster, BaseCost, CostStep) == WorkerHireStatus.AtCap &&
-                !session.TryHireWorker(roster, null, BaseCost, CostStep, out _, out error) &&
+                session.GetWorkerHireStatus(roster, BuildingType.Reception, BaseCost, CostStep) ==
+                WorkerHireStatus.AtCap &&
+                !session.TryHireWorker(roster, BuildingType.Reception, BaseCost, CostStep, out _, out error) &&
                 resort.coins == 100000 && resort.workers.Count == 4 && resort.hiredWorkers == 2,
                 ref passed, ref failed);
 
@@ -95,20 +121,18 @@ public sealed class WorkerHireSmokeTest : MonoBehaviour
             pool.availableToPurchase = true;
             Check("Buying a building raises the cap and adds its Worker",
                 session.TryPurchaseBuilding(twoSlotPool, roster, out error) && pool.owned &&
-                roster.WorkerCap == 6 && resort.workers.Count == 5, ref passed, ref failed);
-            Check("Free building Workers count: only one more hire fits",
-                session.TryHireWorker(roster, null, BaseCost, CostStep, out _, out error) &&
-                resort.workers.Count == 6 && resort.hiredWorkers == 3 &&
-                session.GetWorkerHireStatus(roster, BaseCost, CostStep) == WorkerHireStatus.AtCap,
-                ref passed, ref failed);
+                roster.WorkerCap == 5 && resort.workers.Count == 5, ref passed, ref failed);
+            Check("The bought building's Worker counts: still at the cap",
+                session.GetWorkerHireStatus(roster, BuildingType.Reception, BaseCost, CostStep) ==
+                WorkerHireStatus.AtCap, ref passed, ref failed);
             Check("The Worker count never goes over the cap", resort.workers.Count <= roster.WorkerCap,
                 ref passed, ref failed);
 
             // Saving keeps the hire count, so the price does not reset after loading.
             ResortData restored = JsonUtility.FromJson<ResortData>(JsonUtility.ToJson(resort));
             var restoredSession = new ResortSession(restored);
-            Check("Save round-trip keeps hires and the next price", restored.hiredWorkers == 3 &&
-                restored.workers.Count == 6 && restoredSession.GetWorkerHireCost(BaseCost, CostStep) == 1000,
+            Check("Save round-trip keeps hires and the next price", restored.hiredWorkers == 2 &&
+                restored.workers.Count == 5 && restoredSession.GetWorkerHireCost(BaseCost, CostStep) == 800,
                 ref passed, ref failed);
 
             string oldSave = JsonUtility.ToJson(ResortData.CreatePrototypeStart(100, 5, 0))

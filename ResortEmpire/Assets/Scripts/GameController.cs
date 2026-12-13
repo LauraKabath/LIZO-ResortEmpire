@@ -799,22 +799,21 @@ public sealed class GameController : MonoBehaviour
         }
     }
 
-    // Affordable / NotAffordable / AtCap / NotBetweenWaves, for the hire button.
-    public WorkerHireStatus GetWorkerHireStatus()
+    // Affordable / NotAffordable / AtCap / NoFreeSlot / NotBetweenWaves for hiring into `target`.
+    public WorkerHireStatus GetWorkerHireStatus(BuildingType target)
     {
         if (IsInitialized)
-            return session.GetWorkerHireStatus(Workers, WorkerHireBaseCost, WorkerHireCostStep);
+            return session.GetWorkerHireStatus(Workers, target, WorkerHireBaseCost, WorkerHireCostStep);
         else
             return WorkerHireStatus.NotBetweenWaves;
     }
 
-    // Returns null when a Worker can be hired, otherwise the text to show instead.
-    public string GetWorkerHireBlockReason() =>
-        ResortSession.GetWorkerHireBlockReason(GetWorkerHireStatus());
+    // Returns null when a Worker can be hired into `target`, otherwise the text to show instead.
+    public string GetWorkerHireBlockReason(BuildingType target) =>
+        ResortSession.GetWorkerHireBlockReason(GetWorkerHireStatus(target));
 
-    // Hires one Worker. It starts on `target` when that building has a free slot, otherwise it
-    // waits among the free Workers. Failure changes nothing.
-    public bool TryHireWorker(BuildingType? target, out string error)
+    // Hires one Worker straight onto `target`, which needs an empty slot. Failure changes nothing.
+    public bool TryHireWorker(BuildingType target, out string error)
     {
         if (!EnsureReady())
         {
@@ -845,11 +844,7 @@ public sealed class GameController : MonoBehaviour
             return false;
 
         Data.resortValue += gain;
-        WorkerData worker = Data.GetWorker(workerId);
-        if (worker.isAssigned)
-            Debug.Log($"Hired Worker {workerId} for {cost} Coins at {worker.assignedBuilding}.", this);
-        else
-            Debug.Log($"Hired Worker {workerId} for {cost} Coins as a free Worker.", this);
+        Debug.Log($"Hired Worker {workerId} for {cost} Coins at {target}.", this);
         RequestSave("Worker hired");
         return true;
     }

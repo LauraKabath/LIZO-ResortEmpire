@@ -43,5 +43,6 @@ public enum WorkerHireStatus
     Affordable,      // can be hired now
     NotAffordable,   // not enough Coins for the next hire
     AtCap,           // the Worker cap is reached; upgrades open more slots
+    NoFreeSlot,      // the chosen building has no empty slot (or is not owned)
     NotBetweenWaves  // hiring only happens between waves
 }
