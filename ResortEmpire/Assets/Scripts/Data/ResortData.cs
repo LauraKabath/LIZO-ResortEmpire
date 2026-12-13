@@ -14,6 +14,7 @@ public sealed class ResortData
     public int reputation; // MVP-ready
     public int gems;       // MVP-ready
     public int materials;  // MVP-ready
+    public int hiredWorkers; // Workers bought for Coins; each one raises the next price.
     public List<BuildingData> buildings = new List<BuildingData>();
     public List<WorkerData> workers = new List<WorkerData>();
 

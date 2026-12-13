@@ -15,6 +15,12 @@ public sealed class ResortInitialSettings : ScriptableObject
     [SerializeField, Min(0)] private int startingGems = 0;
     [SerializeField, Min(0)] private int startingMaterials = 0;
 
+    [Header("Worker hiring (tuning values)")]
+    [Tooltip("Coins for the first hired Worker.")]
+    [SerializeField, Min(0)] private int workerHireBaseCost = ResortSession.DefaultWorkerHireBaseCost;
+    [Tooltip("Each hired Worker makes the next one this many Coins more expensive.")]
+    [SerializeField, Min(0)] private int workerHireCostStep = ResortSession.DefaultWorkerHireCostStep;
+
     public int StartingCoins => startingCoins;
     public int StartingEnergy => startingEnergy;
     public int StartingResortValue => startingResortValue;
@@ -22,6 +28,8 @@ public sealed class ResortInitialSettings : ScriptableObject
     public int StartingReputation => startingReputation;
     public int StartingGems => startingGems;
     public int StartingMaterials => startingMaterials;
+    public int WorkerHireBaseCost => workerHireBaseCost;
+    public int WorkerHireCostStep => workerHireCostStep;
 
     // Used by automated tests; does not touch an asset on disk.
     public void SetForTesting(int coins, int energy, int value, int reputation,
