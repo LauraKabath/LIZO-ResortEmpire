@@ -46,6 +46,9 @@ public sealed class GameController : MonoBehaviour
 
     [SerializeField, Range(0f, 100f)] private float resortValueInvestmentPercent = 10f;
 
+    [Tooltip("Resort Value for hiring a Worker, as a percent of its price. 0 for now, to be tuned later.")]
+    [SerializeField, Range(0f, 100f)] private float workerHireResortValuePercent = 0f;
+
     [Header("Upgrade suggestions")] [SerializeField, Min(0f)]
     private float minimumCapacityBottleneckSeconds = 1f;
 
@@ -757,6 +760,92 @@ public sealed class GameController : MonoBehaviour
                   $"{definition.GetCostCoins(building.level)} Coins.", this);
         BuildingUpgraded?.Invoke(type);
         RequestSave($"{type} upgraded");
+        return true;
+    }
+
+    // --- Worker hiring. Logic only; the hire button is in the UI. ---
+
+    private int WorkerHireBaseCost
+    {
+        get
+        {
+            if (initialSettings != null)
+                return initialSettings.WorkerHireBaseCost;
+            else
+                return ResortSession.DefaultWorkerHireBaseCost;
+        }
+    }
+
+    private int WorkerHireCostStep
+    {
+        get
+        {
+            if (initialSettings != null)
+                return initialSettings.WorkerHireCostStep;
+            else
+                return ResortSession.DefaultWorkerHireCostStep;
+        }
+    }
+
+    // Price of the next Worker.
+    public int WorkerHireCost
+    {
+        get
+        {
+            if (IsInitialized)
+                return session.GetWorkerHireCost(WorkerHireBaseCost, WorkerHireCostStep);
+            else
+                return 0;
+        }
+    }
+
+    // Affordable / NotAffordable / AtCap / NoFreeSlot / NotBetweenWaves for hiring into `target`.
+    public WorkerHireStatus GetWorkerHireStatus(BuildingType target)
+    {
+        if (IsInitialized)
+            return session.GetWorkerHireStatus(Workers, target, WorkerHireBaseCost, WorkerHireCostStep);
+        else
+            return WorkerHireStatus.NotBetweenWaves;
+    }
+
+    // Returns null when a Worker can be hired into `target`, otherwise the text to show instead.
+    public string GetWorkerHireBlockReason(BuildingType target) =>
+        ResortSession.GetWorkerHireBlockReason(GetWorkerHireStatus(target));
+
+    // Hires one Worker straight onto `target`, which needs an empty slot. Failure changes nothing.
+    public bool TryHireWorker(BuildingType target, out string error)
+    {
+        if (!EnsureReady())
+        {
+            error = "Workers are unavailable.";
+            return false;
+        }
+
+        int cost = WorkerHireCost;
+        int gain;
+        try
+        {
+            gain = ResortValueCalculator.CalculateInvestmentGain(cost, workerHireResortValuePercent);
+            _ = checked(Data.resortValue + gain); // check for overflow before spending Coins
+        }
+        catch (OverflowException)
+        {
+            error = "Resort Value limit exceeded.";
+            return false;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            error = "Invalid Resort Value settings.";
+            return false;
+        }
+
+        if (!session.TryHireWorker(Workers, target, WorkerHireBaseCost, WorkerHireCostStep,
+                out int workerId, out error))
+            return false;
+
+        Data.resortValue += gain;
+        Debug.Log($"Hired Worker {workerId} for {cost} Coins at {target}.", this);
+        RequestSave("Worker hired");
         return true;
     }
 
