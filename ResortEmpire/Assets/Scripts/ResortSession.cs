@@ -78,8 +78,14 @@ public sealed class ResortSession
 
         int nextLevel = building.level + 1;
         int cost = definition.GetCostCoins(nextLevel);
-        if (cost < 0) return "This upgrade has an invalid price.";
-        if (Data.coins < cost) return "Not enough Coins.";
+        int materialsCost = definition.GetCostMaterials(nextLevel);
+        if (cost < 0 || materialsCost < 0) return "This upgrade has an invalid price.";
+
+        bool enoughCoins = Data.coins >= cost;
+        bool enoughMaterials = Data.materials >= materialsCost;
+        if (!enoughCoins && !enoughMaterials) return "Not enough Coins and Materials.";
+        if (!enoughCoins) return "Not enough Coins.";
+        if (!enoughMaterials) return "Not enough Materials.";
         return null;
     }
 
@@ -93,7 +99,34 @@ public sealed class ResortSession
         int nextLevel = building.level + 1;
         int cost = definition.GetCostCoins(nextLevel);
         Data.coins -= cost;
+        Data.materials -= definition.GetCostMaterials(nextLevel);
         building.level = nextLevel;
+        return true;
+    }
+
+    // --- Materials ---
+    // One shared resource, like Coins. Lv4 and Lv5 upgrades take it (see GetUpgradeBlockReason),
+    // and VIP requests will spend it through TrySpendMaterials.
+
+    // How many Materials are still missing for `amount`; 0 when the player has enough.
+    internal int GetMissingMaterials(int amount) => Math.Max(0, amount - Data.materials);
+
+    // Takes `amount` Materials. Fails without changing anything when there are too few.
+    internal bool TrySpendMaterials(int amount, out string error)
+    {
+        if (amount < 0)
+        {
+            error = "Invalid Materials amount.";
+            return false;
+        }
+        if (Data.materials < amount)
+        {
+            error = "Not enough Materials.";
+            return false;
+        }
+
+        Data.materials -= amount;
+        error = null;
         return true;
     }
 
