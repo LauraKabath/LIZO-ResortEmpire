@@ -24,11 +24,52 @@ public sealed class WaveCompletePanelUI : MonoBehaviour
     [SerializeField] private TMP_Text coinsRewardText;
     [SerializeField] private TMP_Text energyRewardText;
     [SerializeField] private TMP_Text resortValueRewardText;
+    [Tooltip("Shown only when the wave gives Materials (4 stars or better). Found by name if left empty.")]
+    [SerializeField] private TMP_Text materialsRewardText;
+    [SerializeField] private GameObject materialsRewardIcon;
 
     private void Awake()
     {
+        FindMaterialsRow();
+
         if (panelRoot != null)
             panelRoot.SetActive(false);
+    }
+
+    // The Materials row lives in the WaveCompletePanel prefab, so it can be found by name
+    // when the fields are not assigned in the scene.
+    private void FindMaterialsRow()
+    {
+        if (panelRoot == null)
+            return;
+
+        if (materialsRewardText == null)
+        {
+            Transform text = FindChild(panelRoot.transform, "MaterialsRewardText");
+            if (text != null)
+                materialsRewardText = text.GetComponent<TMP_Text>();
+        }
+
+        if (materialsRewardIcon == null)
+        {
+            Transform icon = FindChild(panelRoot.transform, "MaterialsIcon");
+            if (icon != null)
+                materialsRewardIcon = icon.gameObject;
+        }
+    }
+
+    private static Transform FindChild(Transform parent, string childName)
+    {
+        foreach (Transform child in parent)
+        {
+            if (child.name == childName)
+                return child;
+
+            Transform found = FindChild(child, childName);
+            if (found != null)
+                return found;
+        }
+        return null;
     }
 
     private void OnEnable()
@@ -144,6 +185,17 @@ public sealed class WaveCompletePanelUI : MonoBehaviour
             energyRewardText.text = reward != null ? $"+{reward.Energy} Energy" : "Energy: unavailable";
         if (resortValueRewardText != null)
             resortValueRewardText.text = reward != null ? $"+{reward.ResortValue} Resort Value" : "Resort Value: unavailable";
+
+        // Below 4 stars there are no Materials, so the row stays hidden.
+        bool showMaterials = reward != null && reward.Materials > 0;
+        if (materialsRewardText != null)
+        {
+            materialsRewardText.gameObject.SetActive(showMaterials);
+            if (showMaterials)
+                materialsRewardText.text = $"+{reward.Materials} Materials";
+        }
+        if (materialsRewardIcon != null)
+            materialsRewardIcon.SetActive(showMaterials);
 
         panelRoot.SetActive(true);
     }

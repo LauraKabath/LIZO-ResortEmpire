@@ -642,7 +642,8 @@ public sealed class GameController : MonoBehaviour
             baseReward.IsPerfect,
             baseReward.Coins,
             baseReward.Energy,
-            valueGain);
+            valueGain,
+            baseReward.Materials);
     }
 
     public int GetResortValueGainForInvestment(int costCoins)
@@ -756,10 +757,60 @@ public sealed class GameController : MonoBehaviour
 
         Data.resortValue += valueGain;
         BuildingData building = Data.GetBuilding(type);
-        Debug.Log($"Upgraded {type} to level {building.level} for " +
-                  $"{definition.GetCostCoins(building.level)} Coins.", this);
+        int materialsPaid = definition.GetCostMaterials(building.level);
+        if (materialsPaid > 0)
+            Debug.Log($"Upgraded {type} to level {building.level} for " +
+                      $"{definition.GetCostCoins(building.level)} Coins and {materialsPaid} Materials.", this);
+        else
+            Debug.Log($"Upgraded {type} to level {building.level} for " +
+                      $"{definition.GetCostCoins(building.level)} Coins.", this);
         BuildingUpgraded?.Invoke(type);
         RequestSave($"{type} upgraded");
+        return true;
+    }
+
+    // --- Materials. Logic only; showing them is in the UI. The current amount is Data.materials. ---
+
+    // Materials needed for the next level of `type`. 0 at the maximum level or when the level needs none.
+    public int GetUpgradeCostMaterials(BuildingType type)
+    {
+        if (!IsInitialized || !definitions.TryGetValue(type, out BuildingDefinition definition))
+            return 0;
+
+        BuildingData building = Data.GetBuilding(type);
+        if (building == null || building.level < ResortSession.PurchaseLevel ||
+            building.level >= definition.MaxLevel)
+            return 0;
+
+        return definition.GetCostMaterials(building.level + 1);
+    }
+
+    // How many Materials are still missing for `amount`; 0 when the player has enough.
+    public int GetMissingMaterials(int amount)
+    {
+        if (IsInitialized)
+            return session.GetMissingMaterials(amount);
+        else
+            return 0;
+    }
+
+    // How many Materials are still missing for the next upgrade of `type`.
+    public int GetMissingMaterialsForUpgrade(BuildingType type) =>
+        GetMissingMaterials(GetUpgradeCostMaterials(type));
+
+    // Spends Materials, for example on a VIP request. Saves on success; failure changes nothing.
+    public bool TrySpendMaterials(int amount, out string error)
+    {
+        if (!EnsureReady())
+        {
+            error = "Materials are unavailable.";
+            return false;
+        }
+
+        if (!session.TrySpendMaterials(amount, out error))
+            return false;
+
+        RequestSave("Materials spent");
         return true;
     }
 
@@ -1156,8 +1207,10 @@ public sealed class GameController : MonoBehaviour
             // Validate all additions before modifying any resource.
             int newCoins = checked(Data.coins + LastWaveReward.Coins);
             int newValue = checked(Data.resortValue + LastWaveReward.ResortValue);
+            int newMaterials = checked(Data.materials + LastWaveReward.Materials);
             Data.coins = newCoins;
             Data.resortValue = newValue;
+            Data.materials = newMaterials;
         }
         catch (OverflowException)
         {
@@ -1172,7 +1225,8 @@ public sealed class GameController : MonoBehaviour
         RequestSave("rewards claimed");
         Debug.Log($"Claimed wave {LastWaveReward.WaveNumber} rewards: " +
           $"{LastWaveReward.Coins} Coins, {LastEnergyAdded}/{LastWaveReward.Energy} Energy " +
-          $"(max {maxEnergy}), {LastWaveReward.ResortValue} Resort Value.", this);
+          $"(max {maxEnergy}), {LastWaveReward.ResortValue} Resort Value, " +
+          $"{LastWaveReward.Materials} Materials.", this);
         return true;
     }
 
