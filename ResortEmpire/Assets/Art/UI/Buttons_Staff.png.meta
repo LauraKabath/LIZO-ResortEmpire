@@ -1,0 +1,465 @@
+fileFormatVersion: 2
+guid: 49a6f18e1d9a56f4c8319c18f0beb46b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8345056892654272297
+    second: Buttons_Staff_0
+  - first:
+      213: -3778140904018726047
+    second: Buttons_Staff_1
+  - first:
+      213: -422030356630070019
+    second: Buttons_Staff_2
+  - first:
+      213: 6647546911141904563
+    second: Buttons_Staff_3
+  - first:
+      213: -1609198754726348007
+    second: Buttons_Staff_4
+  - first:
+      213: -8400161814322465399
+    second: Buttons_Staff_5
+  - first:
+      213: 6987080454693907400
+    second: Buttons_Staff_6
+  - first:
+      213: -5458155758144054985
+    second: Buttons_Staff_7
+  - first:
+      213: 3059516684713244477
+    second: Buttons_Staff_8
+  - first:
+      213: 7601633883213911966
+    second: Buttons_Staff_9
+  - first:
+      213: 7650239358240824966
+    second: Buttons_Staff_10
+  - first:
+      213: 859695757232598470
+    second: Buttons_Staff_11
+  - first:
+      213: 1200030834903456395
+    second: Buttons_Staff_12
+  - first:
+      213: 5079419089073367403
+    second: Buttons_Staff_13
+  - first:
+      213: -7860341316926531037
+    second: Buttons_Staff_14
+  - first:
+      213: -8493154705362266433
+    second: Buttons_Staff_15
+  - first:
+      213: 1120682351130381547
+    second: Buttons_Staff_16
+  - first:
+      213: -1205271914532405869
+    second: Buttons_Staff_17
+  - first:
+      213: 233202542556514175
+    second: Buttons_Staff_18
+  - first:
+      213: 4737376739013693825
+    second: Buttons_Staff_19
+  - first:
+      213: 1981054534515243995
+    second: Buttons_Staff_20
+  - first:
+      213: -7748009082488146354
+    second: Buttons_Staff_21
+  - first:
+      213: -8290849512602825
+    second: Buttons_Staff_22
+  - first:
+      213: -286776127656349350
+    second: Buttons_Staff_23
+  - first:
+      213: -8632754104613773946
+    second: Buttons_Staff_24
+  - first:
+      213: 2201545117802608014
+    second: Buttons_Staff_25
+  - first:
+      213: -3028056392079969911
+    second: Buttons_Staff_26
+  - first:
+      213: 185055064249526621
+    second: Buttons_Staff_27
+  - first:
+      213: -2645242033125304988
+    second: Buttons_Staff_28
+  - first:
+      213: -8348818338142484908
+    second: Buttons_Staff_29
+  - first:
+      213: -5236099415195280148
+    second: Buttons_Staff_30
+  - first:
+      213: 7775554030380037740
+    second: Buttons_Staff_31
+  - first:
+      213: -5230334684507952712
+    second: Buttons_Staff_32
+  - first:
+      213: 5895931756008781518
+    second: Buttons_Staff_33
+  - first:
+      213: -742281186898643536
+    second: Buttons_Staff_34
+  - first:
+      213: -8083128518975012865
+    second: Buttons_Staff_35
+  - first:
+      213: -6740247031843474073
+    second: Buttons_Staff_36
+  - first:
+      213: 7745258750241217392
+    second: Buttons_Staff_37
+  - first:
+      213: -3621050413827561727
+    second: Buttons_Staff_38
+  - first:
+      213: 9205380542679328322
+    second: Buttons_Staff_39
+  - first:
+      213: 3900125021481739346
+    second: Buttons_Staff_40
+  - first:
+      213: -7269523687774930365
+    second: Buttons_Staff_41
+  - first:
+      213: -8565484282090791686
+    second: Buttons_Staff_42
+  - first:
+      213: 4031893388593323798
+    second: Buttons_Staff_43
+  - first:
+      213: 7384916501341516497
+    second: Buttons_Staff_44
+  - first:
+      213: -7171441236043359414
+    second: Buttons_Staff_45
+  - first:
+      213: 219421717800628792
+    second: Buttons_Staff_46
+  - first:
+      213: -8049050053263446360
+    second: Buttons_Staff_47
+  - first:
+      213: -4695772714102791240
+    second: Buttons_Staff_48
+  - first:
+      213: 8036490180676793124
+    second: Buttons_Staff_49
+  - first:
+      213: -3007984295585338420
+    second: Buttons_Staff_50
+  - first:
+      213: -5761891941842251768
+    second: Buttons_Staff_51
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Buttons_Staff_0
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 662
+        width: 697
+        height: 215
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92f3515a7099fc370800000000000000
+      internalID: 8345056892654272297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Buttons_Staff_1
+      rect:
+        serializedVersion: 2
+        x: 778
+        y: 664
+        width: 710
+        height: 217
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 421b65929836a674c83bc6fc87cef8a9
+      internalID: -3778140904018726047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Buttons_Staff_2
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 392
+        width: 704
+        height: 213
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 43cc8a905635fcf4faa46d7f0108197f
+      internalID: -422030356630070019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Buttons_Staff_3
+      rect:
+        serializedVersion: 2
+        x: 779
+        y: 392
+        width: 711
+        height: 217
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 356f60c15c2779d48bc137d117e51811
+      internalID: 6647546911141904563
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Buttons_Staff_4
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 141
+        width: 699
+        height: 199
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 81ba3ebdb6c9d3d4fbe1c0dcf97afa8c
+      internalID: -1609198754726348007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Buttons_Staff_5
+      rect:
+        serializedVersion: 2
+        x: 780
+        y: 136
+        width: 710
+        height: 208
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9cb2fed409821d45948528dd389bf60
+      internalID: -8400161814322465399
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: dc3fc662bc4f5e141938c20a90847822
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":1536.0,"y":1024.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      Buttons_Staff_0: 8345056892654272297
+      Buttons_Staff_1: -3778140904018726047
+      Buttons_Staff_2: -422030356630070019
+      Buttons_Staff_3: 6647546911141904563
+      Buttons_Staff_4: -1609198754726348007
+      Buttons_Staff_5: -8400161814322465399
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
