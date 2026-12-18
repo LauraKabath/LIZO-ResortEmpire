@@ -901,6 +901,70 @@ public sealed class GameController : MonoBehaviour
     }
 
 
+    // --- Managers and Specialists. Logic only; the buttons are in the Staff panel. ---
+
+    public event Action StaffChanged;
+
+    public int ManagerHireCost =>
+        initialSettings != null ? initialSettings.ManagerHireCost : StaffCatalog.DefaultManagerHireCost;
+
+    public int SpecialistHireCost =>
+        initialSettings != null ? initialSettings.SpecialistHireCost : StaffCatalog.DefaultSpecialistHireCost;
+
+    public int ManagerSpeedBonusPercent =>
+        initialSettings != null ? initialSettings.ManagerSpeedBonusPercent : StaffCatalog.DefaultManagerSpeedBonusPercent;
+
+    private double ManagerSpeedMultiplier => StaffCatalog.GetManagerSpeedMultiplier(ManagerSpeedBonusPercent);
+
+    public bool HasManager(BuildingType building) => IsInitialized && Data.HasManager(building);
+    public bool HasSpecialist(SpecialistType specialist) => IsInitialized && Data.HasSpecialist(specialist);
+
+    public StaffHireStatus GetManagerHireStatus(BuildingType building) =>
+        IsInitialized ? session.GetManagerHireStatus(building, ManagerHireCost) : StaffHireStatus.NotBetweenWaves;
+
+    public StaffHireStatus GetSpecialistHireStatus(SpecialistType specialist) =>
+        IsInitialized ? session.GetSpecialistHireStatus(specialist, SpecialistHireCost) : StaffHireStatus.NotBetweenWaves;
+
+    // Returns null when the hire can go ahead, otherwise the text to show instead.
+    public static string GetStaffHireBlockReason(StaffHireStatus status) =>
+        ResortSession.GetStaffHireBlockReason(status);
+
+    // How many of the staff a VIP request asks for are missing. Never blocks the request.
+    public int CountMissingVipStaff(IEnumerable<BuildingType> requiredManagers,
+        IEnumerable<SpecialistType> requiredSpecialists) =>
+        IsInitialized ? session.CountMissingVipStaff(requiredManagers, requiredSpecialists) : 0;
+
+    // Hires the Manager of `building`. The building is faster from the next wave on.
+    public bool TryHireManager(BuildingType building, out string error)
+    {
+        if (!EnsureReady())
+        {
+            error = "Staff is unavailable.";
+            return false;
+        }
+        int cost = ManagerHireCost;
+        if (!session.TryHireManager(building, cost, out error)) return false;
+        Debug.Log($"Hired {StaffCatalog.GetManagerName(building)} for {cost} Coins at {building}.", this);
+        RequestSave("Manager hired");
+        StaffChanged?.Invoke();
+        return true;
+    }
+
+    public bool TryHireSpecialist(SpecialistType specialist, out string error)
+    {
+        if (!EnsureReady())
+        {
+            error = "Staff is unavailable.";
+            return false;
+        }
+        int cost = SpecialistHireCost;
+        if (!session.TryHireSpecialist(specialist, cost, out error)) return false;
+        Debug.Log($"Hired {StaffCatalog.GetSpecialistName(specialist)} for {cost} Coins.", this);
+        RequestSave("Specialist hired");
+        StaffChanged?.Invoke();
+        return true;
+    }
+
     private void EvaluateLongestBottleneck()
     {
         LastWaveBottleneck = null;
@@ -1161,7 +1225,8 @@ public sealed class GameController : MonoBehaviour
             BuildingDefinition definition = GetBuildingDefinition(building.type);
             services.Add(new WaveBuildingService(building, definition.ServicedNeed,
                 definition.GetCapacity(building.level), definition.ServiceTimeSeconds,
-                definition.UtilizationWithoutWorker));
+                definition.UtilizationWithoutWorker,
+                resort.HasManager(building.type) ? ManagerSpeedMultiplier : 1d));
         }
         return services;
     }
