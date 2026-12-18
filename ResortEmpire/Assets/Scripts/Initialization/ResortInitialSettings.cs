@@ -21,6 +21,14 @@ public sealed class ResortInitialSettings : ScriptableObject
     [Tooltip("Each hired Worker makes the next one this many Coins more expensive.")]
     [SerializeField, Min(0)] private int workerHireCostStep = ResortSession.DefaultWorkerHireCostStep;
 
+    [Header("Managers and Specialists (tuning values)")]
+    [Tooltip("Coins for one Manager.")]
+    [SerializeField, Min(0)] private int managerHireCost = StaffCatalog.DefaultManagerHireCost;
+    [Tooltip("How much faster a building serves guests with its Manager, in percent.")]
+    [SerializeField, Range(0, 200)] private int managerSpeedBonusPercent = StaffCatalog.DefaultManagerSpeedBonusPercent;
+    [Tooltip("Coins for one Specialist (Butler, Captain).")]
+    [SerializeField, Min(0)] private int specialistHireCost = StaffCatalog.DefaultSpecialistHireCost;
+
     public int StartingCoins => startingCoins;
     public int StartingEnergy => startingEnergy;
     public int StartingResortValue => startingResortValue;
@@ -30,6 +38,9 @@ public sealed class ResortInitialSettings : ScriptableObject
     public int StartingMaterials => startingMaterials;
     public int WorkerHireBaseCost => workerHireBaseCost;
     public int WorkerHireCostStep => workerHireCostStep;
+    public int ManagerHireCost => managerHireCost;
+    public int ManagerSpeedBonusPercent => managerSpeedBonusPercent;
+    public int SpecialistHireCost => specialistHireCost;
 
     // Used by automated tests; does not touch an asset on disk.
     public void SetForTesting(int coins, int energy, int value, int reputation,

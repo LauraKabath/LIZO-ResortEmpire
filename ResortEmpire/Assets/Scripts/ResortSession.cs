@@ -204,6 +204,78 @@ public sealed class ResortSession
         return true;
     }
 
+    // --- Managers and Specialists ---
+    // Each one is hired once for Coins, between waves. A Manager belongs to one building and
+    // speeds up only that building. A Specialist belongs to no building and takes no Worker slot.
+
+    // Checked in this order: already hired, building, phase, Coins.
+    internal StaffHireStatus GetManagerHireStatus(BuildingType building, int cost)
+    {
+        if (Data.HasManager(building)) return StaffHireStatus.AlreadyHired;
+        BuildingData target = Data.GetBuilding(building);
+        if (target == null || !target.owned) return StaffHireStatus.BuildingNotOwned;
+        if (!CanUpgradeBuildings) return StaffHireStatus.NotBetweenWaves;
+        return Data.coins >= Math.Max(0, cost) ? StaffHireStatus.Affordable : StaffHireStatus.NotAffordable;
+    }
+
+    internal StaffHireStatus GetSpecialistHireStatus(SpecialistType specialist, int cost)
+    {
+        if (Data.HasSpecialist(specialist)) return StaffHireStatus.AlreadyHired;
+        if (!CanUpgradeBuildings) return StaffHireStatus.NotBetweenWaves;
+        return Data.coins >= Math.Max(0, cost) ? StaffHireStatus.Affordable : StaffHireStatus.NotAffordable;
+    }
+
+    // Text for a status that blocks hiring; null when the hire can go ahead.
+    internal static string GetStaffHireBlockReason(StaffHireStatus status)
+    {
+        switch (status)
+        {
+            case StaffHireStatus.Affordable: return null;
+            case StaffHireStatus.NotAffordable: return "Not enough Coins.";
+            case StaffHireStatus.AlreadyHired: return "Already hired.";
+            case StaffHireStatus.BuildingNotOwned: return "Buy the building first.";
+            default: return "Hire only between waves";
+        }
+    }
+
+    // Hires the Manager of `building` and puts them in charge of it. Failure changes nothing.
+    internal bool TryHireManager(BuildingType building, int cost, out string error)
+    {
+        error = GetStaffHireBlockReason(GetManagerHireStatus(building, cost));
+        if (error != null) return false;
+        Data.coins -= Math.Max(0, cost);
+        if (Data.managers == null) Data.managers = new System.Collections.Generic.List<BuildingType>();
+        Data.managers.Add(building);
+        return true;
+    }
+
+    // Hires a Specialist. Workers and their slots are not touched. Failure changes nothing.
+    internal bool TryHireSpecialist(SpecialistType specialist, int cost, out string error)
+    {
+        error = GetStaffHireBlockReason(GetSpecialistHireStatus(specialist, cost));
+        if (error != null) return false;
+        Data.coins -= Math.Max(0, cost);
+        if (Data.specialists == null) Data.specialists = new System.Collections.Generic.List<SpecialistType>();
+        Data.specialists.Add(specialist);
+        return true;
+    }
+
+    // VIP readiness: how many of the Managers and Specialists a VIP request asks for are not hired.
+    // Missing staff never blocks the request; the VIP rating uses this number to lower the best
+    // quality that can be reached.
+    public int CountMissingVipStaff(System.Collections.Generic.IEnumerable<BuildingType> requiredManagers,
+        System.Collections.Generic.IEnumerable<SpecialistType> requiredSpecialists)
+    {
+        int missing = 0;
+        if (requiredManagers != null)
+            foreach (BuildingType building in requiredManagers)
+                if (!Data.HasManager(building)) missing++;
+        if (requiredSpecialists != null)
+            foreach (SpecialistType specialist in requiredSpecialists)
+                if (!Data.HasSpecialist(specialist)) missing++;
+        return missing;
+    }
+
     public bool TryStartWave() => TryTransition(ResortPhase.AWAITING_WAVE, ResortPhase.WAVE_INCOMING);
 
     public bool TryBeginWave() => TryTransition(ResortPhase.WAVE_INCOMING, ResortPhase.WAVE_ACTIVE);

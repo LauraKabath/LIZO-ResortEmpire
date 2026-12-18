@@ -98,6 +98,21 @@ public static class SaveValidator
                 return $"Worker {worker.id} does not match its building.";
         }
 
+        // Saves from before Managers and Specialists have no lists; that means nobody is hired.
+        if (resort.managers == null) resort.managers = new List<BuildingType>();
+        if (resort.specialists == null) resort.specialists = new List<SpecialistType>();
+        var managersSeen = new HashSet<BuildingType>();
+        foreach (BuildingType managed in resort.managers)
+        {
+            if (!Enum.IsDefined(typeof(BuildingType), managed) || !managersSeen.Add(managed))
+                return "Unknown or duplicate Manager.";
+            if (!resort.GetBuilding(managed).owned) return $"{managed} is not owned but has a Manager.";
+        }
+        var specialistsSeen = new HashSet<SpecialistType>();
+        foreach (SpecialistType specialist in resort.specialists)
+            if (!Enum.IsDefined(typeof(SpecialistType), specialist) || !specialistsSeen.Add(specialist))
+                return "Unknown or duplicate Specialist.";
+
         foreach (BuildingData building in resort.buildings)
         {
             if (building.assignedWorkerId == -1) continue;
