@@ -10,9 +10,10 @@ public sealed class WaveRewardResult
     public int Coins { get; }
     public int Energy { get; }
     public int ResortValue { get; }
+    public int Materials { get; }
 
     public WaveRewardResult(int waveNumber, int completedNeeds, int stars, bool isPerfect,
-        int coins, int energy, int resortValue)
+        int coins, int energy, int resortValue, int materials = 0)
     {
         WaveNumber = waveNumber;
         CompletedNeeds = completedNeeds;
@@ -21,6 +22,7 @@ public sealed class WaveRewardResult
         Coins = coins;
         Energy = energy;
         ResortValue = resortValue;
+        Materials = materials;
     }
 }
 
@@ -60,6 +62,18 @@ public static class WaveRewardCalculator
         int coins = checked((int)Math.Round(coinsValue, MidpointRounding.AwayFromZero));
 
         return new WaveRewardResult(wave.waveNumber, completed, evaluation.Stars, perfect,
-            coins, settings.energyByStars[evaluation.Stars - 1], settings.resortValueGain);
+            coins, settings.energyByStars[evaluation.Stars - 1], settings.resortValueGain,
+            GetMaterialsReward(settings, evaluation.Stars, perfect));
+    }
+
+    // Materials for a wave rating, from materialsByRating in Waves.json (1★ to 5★, then Perfect).
+    internal static int GetMaterialsReward(WaveRewardSettings settings, int stars, bool perfect)
+    {
+        if (settings == null || settings.materialsByRating == null || stars < 1 || stars > 5)
+            return 0;
+        if (perfect)
+            return settings.materialsByRating[5];
+        else
+            return settings.materialsByRating[stars - 1];
     }
 }

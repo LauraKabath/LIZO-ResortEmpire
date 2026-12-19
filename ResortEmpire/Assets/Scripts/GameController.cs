@@ -46,6 +46,9 @@ public sealed class GameController : MonoBehaviour
 
     [SerializeField, Range(0f, 100f)] private float resortValueInvestmentPercent = 10f;
 
+    [Tooltip("Resort Value for hiring a Worker, as a percent of its price. 0 for now, to be tuned later.")]
+    [SerializeField, Range(0f, 100f)] private float workerHireResortValuePercent = 0f;
+
     [Header("Upgrade suggestions")] [SerializeField, Min(0f)]
     private float minimumCapacityBottleneckSeconds = 1f;
 
@@ -83,6 +86,8 @@ public sealed class GameController : MonoBehaviour
 
     private ResortSession session;
     private WaveCatalog waveCatalog;
+    private VIPCatalog vipCatalog;
+    private VIPService vipService;
     private WaveSimulation waveSimulation;
     private bool upgradeSuggestionOpen;
 
@@ -290,7 +295,8 @@ public sealed class GameController : MonoBehaviour
         WaveExists = number => waveCatalog.GetWave(number) != null,
         MaxLevel = type => GetBuildingDefinition(type).MaxLevel,
         CapacityAtLevel = (type, level) => GetBuildingDefinition(type).GetCapacity(level),
-        ServicedNeed = type => GetBuildingDefinition(type).ServicedNeed
+        ServicedNeed = type => GetBuildingDefinition(type).ServicedNeed,
+        VIPCatalog = vipCatalog
     };
 
     // Null means "start a new game".
@@ -548,6 +554,8 @@ public sealed class GameController : MonoBehaviour
             if (waveCatalog.rewards == null)
                 throw new InvalidOperationException("Configure reward settings in Waves.json.");
 
+            LoadVIPCatalog();
+
             // Continue the save, or start a new game (which then replaces the save).
             GameSaveData save = ChooseStartingSave();
             WaveSimulation restoredWave = null;
@@ -564,6 +572,7 @@ public sealed class GameController : MonoBehaviour
             Workers.Changed += CheckSuddenRushStaffed;
             Workers.Changed += HandleWorkersChangedForSave;
             session = new ResortSession(resortData);
+            if (vipCatalog != null) vipService = new VIPService(resortData, vipCatalog);
             session.PhaseChanged += HandlePhaseChanged;
             StartedFromSave = save != null;
             if (save != null)
@@ -639,7 +648,8 @@ public sealed class GameController : MonoBehaviour
             baseReward.IsPerfect,
             baseReward.Coins,
             baseReward.Energy,
-            valueGain);
+            valueGain,
+            baseReward.Materials);
     }
 
     public int GetResortValueGainForInvestment(int costCoins)
@@ -709,6 +719,7 @@ public sealed class GameController : MonoBehaviour
 
         Data.resortValue += gain;
         RequestSave($"{type} bought");
+        RefreshVIPRequests(true);
         return true;
     }
 
@@ -753,13 +764,315 @@ public sealed class GameController : MonoBehaviour
 
         Data.resortValue += valueGain;
         BuildingData building = Data.GetBuilding(type);
-        Debug.Log($"Upgraded {type} to level {building.level} for " +
-                  $"{definition.GetCostCoins(building.level)} Coins.", this);
+        int materialsPaid = definition.GetCostMaterials(building.level);
+        if (materialsPaid > 0)
+            Debug.Log($"Upgraded {type} to level {building.level} for " +
+                      $"{definition.GetCostCoins(building.level)} Coins and {materialsPaid} Materials.", this);
+        else
+            Debug.Log($"Upgraded {type} to level {building.level} for " +
+                      $"{definition.GetCostCoins(building.level)} Coins.", this);
         BuildingUpgraded?.Invoke(type);
         RequestSave($"{type} upgraded");
+        RefreshVIPRequests(true);
         return true;
     }
 
+    // --- Materials. Logic only; showing them is in the UI. The current amount is Data.materials. ---
+
+    // Materials needed for the next level of `type`. 0 at the maximum level or when the level needs none.
+    public int GetUpgradeCostMaterials(BuildingType type)
+    {
+        if (!IsInitialized || !definitions.TryGetValue(type, out BuildingDefinition definition))
+            return 0;
+
+        BuildingData building = Data.GetBuilding(type);
+        if (building == null || building.level < ResortSession.PurchaseLevel ||
+            building.level >= definition.MaxLevel)
+            return 0;
+
+        return definition.GetCostMaterials(building.level + 1);
+    }
+
+    // How many Materials are still missing for `amount`; 0 when the player has enough.
+    public int GetMissingMaterials(int amount)
+    {
+        if (IsInitialized)
+            return session.GetMissingMaterials(amount);
+        else
+            return 0;
+    }
+
+    // How many Materials are still missing for the next upgrade of `type`.
+    public int GetMissingMaterialsForUpgrade(BuildingType type) =>
+        GetMissingMaterials(GetUpgradeCostMaterials(type));
+
+    // Spends Materials, for example on a VIP request. Saves on success; failure changes nothing.
+    public bool TrySpendMaterials(int amount, out string error)
+    {
+        if (!EnsureReady())
+        {
+            error = "Materials are unavailable.";
+            return false;
+        }
+
+        if (!session.TrySpendMaterials(amount, out error))
+            return false;
+
+        RequestSave("Materials spent");
+        RefreshVIPRequests(true);
+        return true;
+    }
+
+    // --- Worker hiring. Logic only; the hire button is in the UI. ---
+
+    private int WorkerHireBaseCost
+    {
+        get
+        {
+            if (initialSettings != null)
+                return initialSettings.WorkerHireBaseCost;
+            else
+                return ResortSession.DefaultWorkerHireBaseCost;
+        }
+    }
+
+    private int WorkerHireCostStep
+    {
+        get
+        {
+            if (initialSettings != null)
+                return initialSettings.WorkerHireCostStep;
+            else
+                return ResortSession.DefaultWorkerHireCostStep;
+        }
+    }
+
+    // Price of the next Worker.
+    public int WorkerHireCost
+    {
+        get
+        {
+            if (IsInitialized)
+                return session.GetWorkerHireCost(WorkerHireBaseCost, WorkerHireCostStep);
+            else
+                return 0;
+        }
+    }
+
+    // Affordable / NotAffordable / AtCap / NoFreeSlot / NotBetweenWaves for hiring into `target`.
+    public WorkerHireStatus GetWorkerHireStatus(BuildingType target)
+    {
+        if (IsInitialized)
+            return session.GetWorkerHireStatus(Workers, target, WorkerHireBaseCost, WorkerHireCostStep);
+        else
+            return WorkerHireStatus.NotBetweenWaves;
+    }
+
+    // Returns null when a Worker can be hired into `target`, otherwise the text to show instead.
+    public string GetWorkerHireBlockReason(BuildingType target) =>
+        ResortSession.GetWorkerHireBlockReason(GetWorkerHireStatus(target));
+
+    // Hires one Worker straight onto `target`, which needs an empty slot. Failure changes nothing.
+    public bool TryHireWorker(BuildingType target, out string error)
+    {
+        if (!EnsureReady())
+        {
+            error = "Workers are unavailable.";
+            return false;
+        }
+
+        int cost = WorkerHireCost;
+        int gain;
+        try
+        {
+            gain = ResortValueCalculator.CalculateInvestmentGain(cost, workerHireResortValuePercent);
+            _ = checked(Data.resortValue + gain); // check for overflow before spending Coins
+        }
+        catch (OverflowException)
+        {
+            error = "Resort Value limit exceeded.";
+            return false;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            error = "Invalid Resort Value settings.";
+            return false;
+        }
+
+        if (!session.TryHireWorker(Workers, target, WorkerHireBaseCost, WorkerHireCostStep,
+                out int workerId, out error))
+            return false;
+
+        Data.resortValue += gain;
+        Debug.Log($"Hired Worker {workerId} for {cost} Coins at {target}.", this);
+        RequestSave("Worker hired");
+        return true;
+    }
+
+
+    // --- VIP offers and accepted requests ---
+    public event Action VIPChanged;
+    public bool IsVIPAvailable => IsInitialized && vipService != null;
+
+    public int ClaimedWaveCount => IsInitialized
+        ? VIPService.GetClaimedWaveCount(Data.nextWaveNumber, Phase, rewardClaimed) : 0;
+
+    private void LoadVIPCatalog()
+    {
+        try
+        {
+            TextAsset asset = Resources.Load<TextAsset>("VIPGuests");
+            if (asset == null) throw new InvalidOperationException("VIPGuests.json is missing.");
+            VIPCatalog loaded = JsonUtility.FromJson<VIPCatalog>(asset.text);
+            if (loaded == null) throw new InvalidOperationException("VIPGuests.json is empty.");
+            loaded.Validate();
+            vipCatalog = loaded;
+        }
+        catch (Exception exception)
+        {
+            // VIP is optional. Invalid VIP content must not disable regular waves.
+            vipCatalog = null;
+            Debug.LogWarning("VIP offers are unavailable: " + exception.Message, this);
+        }
+    }
+
+    public List<VIPGuestDefinition> GetAvailableVIPOffers() =>
+        IsVIPAvailable ? vipService.GetAvailableOffers(ClaimedWaveCount) : new List<VIPGuestDefinition>();
+
+    public VIPOfferState GetVIPOfferState(string guestId) => IsVIPAvailable
+        ? vipService.GetOfferState(guestId) : VIPOfferState.UNDECIDED;
+
+    public VIPGuestDefinition GetVIPGuestDefinition(string guestId) =>
+        IsVIPAvailable ? vipCatalog.GetGuest(guestId) : null;
+
+    public VIPRequestDefinition GetVIPRequestDefinition(string requestId) =>
+        IsVIPAvailable ? vipCatalog.GetRequest(requestId) : null;
+
+    public VIPGuestDefinition GetVIPGuestForRequest(string requestId) =>
+        IsVIPAvailable ? vipCatalog.GetGuestForRequest(requestId) : null;
+
+    public IReadOnlyList<VIPRequest> GetVIPRequests() =>
+        IsVIPAvailable ? vipService.GetRequests() : (IReadOnlyList<VIPRequest>)Array.Empty<VIPRequest>();
+
+    // Spa is not a BuildingType in the current project. Connect its ownership here when the dedicated Spa feature is implemented.
+    public VIPRequestReadiness GetVIPRequestReadiness(string requestId) =>
+        IsVIPAvailable ? vipService.GetReadiness(requestId, hasSpa: false) : null;
+
+    // Future VIP execution calls this after its state transitions.
+    // forceNotify also covers display changes that do not alter READY/MISSING.
+    public void RefreshVIPRequests(bool forceNotify = false)
+    {
+        if (!IsVIPAvailable) return;
+        bool changed = vipService.RefreshRequests();
+        if (changed) RequestSave("VIP request states updated");
+        if (changed || forceNotify) VIPChanged?.Invoke();
+    }
+
+    public bool TryAcceptVIPOffer(string guestId, out string error) =>
+        TryDecideVIPOffer(guestId, VIPOfferState.ACCEPTED, out error);
+
+    public bool TryDeferVIPOffer(string guestId, out string error) =>
+        TryDecideVIPOffer(guestId, VIPOfferState.DEFERRED, out error);
+
+    public bool TryDeclineVIPOffer(string guestId, out string error) =>
+        TryDecideVIPOffer(guestId, VIPOfferState.DECLINED, out error);
+
+    private bool TryDecideVIPOffer(string guestId, VIPOfferState decision, out string error)
+    {
+        if (!IsVIPAvailable || !EnsureReady())
+        {
+            error = "VIP offers are unavailable.";
+            return false;
+        }
+
+        bool success;
+        switch (decision)
+        {
+            case VIPOfferState.ACCEPTED:
+                success = vipService.TryAccept(guestId, ClaimedWaveCount, out error);
+                break;
+            case VIPOfferState.DEFERRED:
+                success = vipService.TryDefer(guestId, ClaimedWaveCount, out error);
+                break;
+            case VIPOfferState.DECLINED:
+                success = vipService.TryDecline(guestId, ClaimedWaveCount, out error);
+                break;
+            default:
+                error = "Unknown VIP decision.";
+                return false;
+        }
+        if (!success) return false;
+
+        RequestSave("VIP offer " + decision);
+        RefreshVIPRequests(true);
+        return true;
+    }
+
+    // --- Managers and Specialists. Logic only; the buttons are in the Staff panel. ---
+
+    public event Action StaffChanged;
+
+    public int ManagerHireCost =>
+        initialSettings != null ? initialSettings.ManagerHireCost : StaffCatalog.DefaultManagerHireCost;
+
+    public int SpecialistHireCost =>
+        initialSettings != null ? initialSettings.SpecialistHireCost : StaffCatalog.DefaultSpecialistHireCost;
+
+    public int ManagerSpeedBonusPercent =>
+        initialSettings != null ? initialSettings.ManagerSpeedBonusPercent : StaffCatalog.DefaultManagerSpeedBonusPercent;
+
+    private double ManagerSpeedMultiplier => StaffCatalog.GetManagerSpeedMultiplier(ManagerSpeedBonusPercent);
+
+    public bool HasManager(BuildingType building) => IsInitialized && Data.HasManager(building);
+    public bool HasSpecialist(SpecialistType specialist) => IsInitialized && Data.HasSpecialist(specialist);
+
+    public StaffHireStatus GetManagerHireStatus(BuildingType building) =>
+        IsInitialized ? session.GetManagerHireStatus(building, ManagerHireCost) : StaffHireStatus.NotBetweenWaves;
+
+    public StaffHireStatus GetSpecialistHireStatus(SpecialistType specialist) =>
+        IsInitialized ? session.GetSpecialistHireStatus(specialist, SpecialistHireCost) : StaffHireStatus.NotBetweenWaves;
+
+    // Returns null when the hire can go ahead, otherwise the text to show instead.
+    public static string GetStaffHireBlockReason(StaffHireStatus status) =>
+        ResortSession.GetStaffHireBlockReason(status);
+
+    // How many of the staff a VIP request asks for are missing. Never blocks the request.
+    public int CountMissingVipStaff(IEnumerable<BuildingType> requiredManagers,
+        IEnumerable<SpecialistType> requiredSpecialists) =>
+        IsInitialized ? session.CountMissingVipStaff(requiredManagers, requiredSpecialists) : 0;
+
+    // Hires the Manager of `building`. The building is faster from the next wave on.
+    public bool TryHireManager(BuildingType building, out string error)
+    {
+        if (!EnsureReady())
+        {
+            error = "Staff is unavailable.";
+            return false;
+        }
+        int cost = ManagerHireCost;
+        if (!session.TryHireManager(building, cost, out error)) return false;
+        Debug.Log($"Hired {StaffCatalog.GetManagerName(building)} for {cost} Coins at {building}.", this);
+        RequestSave("Manager hired");
+        StaffChanged?.Invoke();
+        RefreshVIPRequests(true);
+        return true;
+    }
+
+    public bool TryHireSpecialist(SpecialistType specialist, out string error)
+    {
+        if (!EnsureReady())
+        {
+            error = "Staff is unavailable.";
+            return false;
+        }
+        int cost = SpecialistHireCost;
+        if (!session.TryHireSpecialist(specialist, cost, out error)) return false;
+        Debug.Log($"Hired {StaffCatalog.GetSpecialistName(specialist)} for {cost} Coins.", this);
+        RequestSave("Specialist hired");
+        StaffChanged?.Invoke();
+        RefreshVIPRequests(true);
+        return true;
+    }
 
     private void EvaluateLongestBottleneck()
     {
@@ -1021,7 +1334,8 @@ public sealed class GameController : MonoBehaviour
             BuildingDefinition definition = GetBuildingDefinition(building.type);
             services.Add(new WaveBuildingService(building, definition.ServicedNeed,
                 definition.GetCapacity(building.level), definition.ServiceTimeSeconds,
-                definition.UtilizationWithoutWorker));
+                definition.UtilizationWithoutWorker,
+                resort.HasManager(building.type) ? ManagerSpeedMultiplier : 1d));
         }
         return services;
     }
@@ -1067,8 +1381,10 @@ public sealed class GameController : MonoBehaviour
             // Validate all additions before modifying any resource.
             int newCoins = checked(Data.coins + LastWaveReward.Coins);
             int newValue = checked(Data.resortValue + LastWaveReward.ResortValue);
+            int newMaterials = checked(Data.materials + LastWaveReward.Materials);
             Data.coins = newCoins;
             Data.resortValue = newValue;
+            Data.materials = newMaterials;
         }
         catch (OverflowException)
         {
@@ -1081,9 +1397,11 @@ public sealed class GameController : MonoBehaviour
         rewardClaimed = true;
         error = null;
         RequestSave("rewards claimed");
+        RefreshVIPRequests(true);
         Debug.Log($"Claimed wave {LastWaveReward.WaveNumber} rewards: " +
           $"{LastWaveReward.Coins} Coins, {LastEnergyAdded}/{LastWaveReward.Energy} Energy " +
-          $"(max {maxEnergy}), {LastWaveReward.ResortValue} Resort Value.", this);
+          $"(max {maxEnergy}), {LastWaveReward.ResortValue} Resort Value, " +
+          $"{LastWaveReward.Materials} Materials.", this);
         return true;
     }
 
@@ -1269,6 +1587,7 @@ public sealed class GameController : MonoBehaviour
         RefreshStartWaveButton();
 
         PhaseChanged?.Invoke(phase);
+        RefreshVIPRequests(true);
 
         if (phase == ResortPhase.AWAITING_WAVE || phase == ResortPhase.WAVE_ACTIVE ||
             phase == ResortPhase.WAVE_PAUSED || phase == ResortPhase.WAVE_COMPLETE)

@@ -14,8 +14,14 @@ public sealed class ResortData
     public int reputation; // MVP-ready
     public int gems;       // MVP-ready
     public int materials;  // MVP-ready
+    public int hiredWorkers; // Workers bought for Coins; each one raises the next price.
     public List<BuildingData> buildings = new List<BuildingData>();
     public List<WorkerData> workers = new List<WorkerData>();
+    // Hired Managers, stored as the building each one runs (one Manager per building).
+    public List<BuildingType> managers = new List<BuildingType>();
+    // Hired Specialists. They are not Workers and take no slot.
+    public List<SpecialistType> specialists = new List<SpecialistType>();
+    public VIPData vip = new VIPData();
 
     // Balancing values for coins/energy/value deliberately left to game initialization.
     public static ResortData CreatePrototypeStart(int coins, int energy, int resortValue,
@@ -51,6 +57,10 @@ public sealed class ResortData
     {
         return buildings.Find(building => building.type == type);
     }
+
+    public bool HasManager(BuildingType building) => managers != null && managers.Contains(building);
+
+    public bool HasSpecialist(SpecialistType specialist) => specialists != null && specialists.Contains(specialist);
 
     public WorkerData GetWorker(int id)
     {

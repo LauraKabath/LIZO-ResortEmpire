@@ -4,6 +4,8 @@ using System;
 public sealed class ResortSession
 {
     public const int PurchaseLevel = 1;
+    public const int DefaultWorkerHireBaseCost = 400; // tuning
+    public const int DefaultWorkerHireCostStep = 200; // tuning
 
     public ResortData Data { get; }
     public ResortPhase Phase => Data.phase;
@@ -76,8 +78,14 @@ public sealed class ResortSession
 
         int nextLevel = building.level + 1;
         int cost = definition.GetCostCoins(nextLevel);
-        if (cost < 0) return "This upgrade has an invalid price.";
-        if (Data.coins < cost) return "Not enough Coins.";
+        int materialsCost = definition.GetCostMaterials(nextLevel);
+        if (cost < 0 || materialsCost < 0) return "This upgrade has an invalid price.";
+
+        bool enoughCoins = Data.coins >= cost;
+        bool enoughMaterials = Data.materials >= materialsCost;
+        if (!enoughCoins && !enoughMaterials) return "Not enough Coins and Materials.";
+        if (!enoughCoins) return "Not enough Coins.";
+        if (!enoughMaterials) return "Not enough Materials.";
         return null;
     }
 
@@ -91,8 +99,181 @@ public sealed class ResortSession
         int nextLevel = building.level + 1;
         int cost = definition.GetCostCoins(nextLevel);
         Data.coins -= cost;
+        Data.materials -= definition.GetCostMaterials(nextLevel);
         building.level = nextLevel;
         return true;
+    }
+
+    // --- Materials ---
+    // One shared resource, like Coins. Lv4 and Lv5 upgrades take it (see GetUpgradeBlockReason),
+    // and VIP requests will spend it through TrySpendMaterials.
+
+    // How many Materials are still missing for `amount`; 0 when the player has enough.
+    internal int GetMissingMaterials(int amount) => Math.Max(0, amount - Data.materials);
+
+    // Takes `amount` Materials. Fails without changing anything when there are too few.
+    internal bool TrySpendMaterials(int amount, out string error)
+    {
+        if (amount < 0)
+        {
+            error = "Invalid Materials amount.";
+            return false;
+        }
+        if (Data.materials < amount)
+        {
+            error = "Not enough Materials.";
+            return false;
+        }
+
+        Data.materials -= amount;
+        error = null;
+        return true;
+    }
+
+    // --- Worker hiring ---
+    // The cap is WorkerRoster.WorkerCap (80 % of the slots in owned buildings, rounded down).
+    // The free Workers that come with bought buildings are in Data.workers, so they count too.
+
+    // Price of the next hire: the base cost plus one step for every Worker hired so far.
+    internal int GetWorkerHireCost(int baseCost, int costStep) =>
+        checked(Math.Max(0, baseCost) + Math.Max(0, costStep) * Math.Max(0, Data.hiredWorkers));
+
+    // A hired Worker can only start on a building with an empty slot.
+    private bool HasFreeSlotForHire(WorkerRoster roster, BuildingType target)
+    {
+        if (roster.GetFreeSlots(target) <= 0) return false;
+
+        // For now a building holds only one Worker, so a semi-occupied building is refused.
+        // Remove this check once a building can hold several Workers.
+        BuildingData building = Data.GetBuilding(target);
+        return building != null && building.assignedWorkerId == -1;
+    }
+
+    // Checked in this order: phase, cap, free slot, Coins. At the cap no amount of Coins helps.
+    internal WorkerHireStatus GetWorkerHireStatus(WorkerRoster roster, BuildingType target,
+        int baseCost, int costStep)
+    {
+        if (roster == null) throw new ArgumentNullException(nameof(roster));
+        if (!CanUpgradeBuildings) return WorkerHireStatus.NotBetweenWaves;
+        if (roster.Workers.Count >= roster.WorkerCap) return WorkerHireStatus.AtCap;
+        if (!HasFreeSlotForHire(roster, target)) return WorkerHireStatus.NoFreeSlot;
+        if (Data.coins >= GetWorkerHireCost(baseCost, costStep))
+            return WorkerHireStatus.Affordable;
+        else
+            return WorkerHireStatus.NotAffordable;
+    }
+
+    // Text for a status that blocks hiring; null when the Worker can be hired.
+    internal static string GetWorkerHireBlockReason(WorkerHireStatus status)
+    {
+        switch (status)
+        {
+            case WorkerHireStatus.Affordable: return null;
+            case WorkerHireStatus.NotAffordable: return "Not enough Coins.";
+            case WorkerHireStatus.AtCap: return "Upgrade buildings to open more shifts";
+            case WorkerHireStatus.NoFreeSlot: return "No free slot in this building.";
+            default: return "Hire only between waves";
+        }
+    }
+
+    // Adds one Worker for Coins straight onto `target`, which needs an empty slot.
+    // Failure changes nothing.
+    internal bool TryHireWorker(WorkerRoster roster, BuildingType target, int baseCost, int costStep,
+        out int workerId, out string error)
+    {
+        workerId = -1;
+        error = GetWorkerHireBlockReason(GetWorkerHireStatus(roster, target, baseCost, costStep));
+        if (error != null) return false;
+
+        int cost = GetWorkerHireCost(baseCost, costStep);
+        int id = 1;
+        while (Data.GetWorker(id) != null) id++;
+
+        var worker = new WorkerData(id, default) { isAssigned = false };
+        Data.workers.Add(worker);
+        if (!WorkerAllocation.TryAssign(Data, id, target, out error))
+        {
+            Data.workers.Remove(worker); // undo, so a failed hire leaves nothing behind
+            return false;
+        }
+
+        Data.coins -= cost;
+        Data.hiredWorkers++;
+        workerId = id;
+        roster.NotifyChanged();
+        return true;
+    }
+
+    // --- Managers and Specialists ---
+    // Each one is hired once for Coins, between waves. A Manager belongs to one building and
+    // speeds up only that building. A Specialist belongs to no building and takes no Worker slot.
+
+    // Checked in this order: already hired, building, phase, Coins.
+    internal StaffHireStatus GetManagerHireStatus(BuildingType building, int cost)
+    {
+        if (Data.HasManager(building)) return StaffHireStatus.AlreadyHired;
+        BuildingData target = Data.GetBuilding(building);
+        if (target == null || !target.owned) return StaffHireStatus.BuildingNotOwned;
+        if (!CanUpgradeBuildings) return StaffHireStatus.NotBetweenWaves;
+        return Data.coins >= Math.Max(0, cost) ? StaffHireStatus.Affordable : StaffHireStatus.NotAffordable;
+    }
+
+    internal StaffHireStatus GetSpecialistHireStatus(SpecialistType specialist, int cost)
+    {
+        if (Data.HasSpecialist(specialist)) return StaffHireStatus.AlreadyHired;
+        if (!CanUpgradeBuildings) return StaffHireStatus.NotBetweenWaves;
+        return Data.coins >= Math.Max(0, cost) ? StaffHireStatus.Affordable : StaffHireStatus.NotAffordable;
+    }
+
+    // Text for a status that blocks hiring; null when the hire can go ahead.
+    internal static string GetStaffHireBlockReason(StaffHireStatus status)
+    {
+        switch (status)
+        {
+            case StaffHireStatus.Affordable: return null;
+            case StaffHireStatus.NotAffordable: return "Not enough Coins.";
+            case StaffHireStatus.AlreadyHired: return "Already hired.";
+            case StaffHireStatus.BuildingNotOwned: return "Buy the building first.";
+            default: return "Hire only between waves";
+        }
+    }
+
+    // Hires the Manager of `building` and puts them in charge of it. Failure changes nothing.
+    internal bool TryHireManager(BuildingType building, int cost, out string error)
+    {
+        error = GetStaffHireBlockReason(GetManagerHireStatus(building, cost));
+        if (error != null) return false;
+        Data.coins -= Math.Max(0, cost);
+        if (Data.managers == null) Data.managers = new System.Collections.Generic.List<BuildingType>();
+        Data.managers.Add(building);
+        return true;
+    }
+
+    // Hires a Specialist. Workers and their slots are not touched. Failure changes nothing.
+    internal bool TryHireSpecialist(SpecialistType specialist, int cost, out string error)
+    {
+        error = GetStaffHireBlockReason(GetSpecialistHireStatus(specialist, cost));
+        if (error != null) return false;
+        Data.coins -= Math.Max(0, cost);
+        if (Data.specialists == null) Data.specialists = new System.Collections.Generic.List<SpecialistType>();
+        Data.specialists.Add(specialist);
+        return true;
+    }
+
+    // VIP readiness: how many of the Managers and Specialists a VIP request asks for are not hired.
+    // Missing staff never blocks the request; the VIP rating uses this number to lower the best
+    // quality that can be reached.
+    public int CountMissingVipStaff(System.Collections.Generic.IEnumerable<BuildingType> requiredManagers,
+        System.Collections.Generic.IEnumerable<SpecialistType> requiredSpecialists)
+    {
+        int missing = 0;
+        if (requiredManagers != null)
+            foreach (BuildingType building in requiredManagers)
+                if (!Data.HasManager(building)) missing++;
+        if (requiredSpecialists != null)
+            foreach (SpecialistType specialist in requiredSpecialists)
+                if (!Data.HasSpecialist(specialist)) missing++;
+        return missing;
     }
 
     public bool TryStartWave() => TryTransition(ResortPhase.AWAITING_WAVE, ResortPhase.WAVE_INCOMING);

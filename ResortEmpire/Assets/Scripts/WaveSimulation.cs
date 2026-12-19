@@ -10,6 +10,8 @@ public sealed class WaveBuildingService
     public int Capacity { get; }
     public double ServiceTimeSeconds { get; }
     public double UtilizationWithoutWorker { get; }
+    // Permanent speed-up from the building's Manager; 1 without one.
+    public double ManagerSpeedMultiplier { get; }
 
     // Per-wave Energy boost state (not part of the permanent building definition).
     public bool BoostUsed { get; private set; }
@@ -19,7 +21,7 @@ public sealed class WaveBuildingService
 
     public double ProgressPerSecond =>
         (Building.assignedWorkerId == -1 ? UtilizationWithoutWorker : 1d)
-        / ServiceTimeSeconds * (BoostActive ? boostSpeedMultiplier : 1d);
+        / ServiceTimeSeconds * ManagerSpeedMultiplier * (BoostActive ? boostSpeedMultiplier : 1d);
 
     internal void ActivateBoost(double endsAtSeconds, double speedMultiplier)
     {
@@ -52,7 +54,7 @@ public sealed class WaveBuildingService
     }
 
     public WaveBuildingService(BuildingData building, NeedType need, int capacity,
-        double serviceTimeSeconds, double utilizationWithoutWorker)
+        double serviceTimeSeconds, double utilizationWithoutWorker, double managerSpeedMultiplier = 1d)
     {
         Building = building ?? throw new ArgumentNullException(nameof(building));
         if (!Enum.IsDefined(typeof(NeedType), need) || capacity < 1 ||
@@ -64,6 +66,9 @@ public sealed class WaveBuildingService
         Capacity = capacity;
         ServiceTimeSeconds = serviceTimeSeconds;
         UtilizationWithoutWorker = utilizationWithoutWorker;
+        if (double.IsNaN(managerSpeedMultiplier) || double.IsInfinity(managerSpeedMultiplier) || managerSpeedMultiplier < 1d)
+            throw new ArgumentException("A Manager can only speed a building up.");
+        ManagerSpeedMultiplier = managerSpeedMultiplier;
     }
 }
 

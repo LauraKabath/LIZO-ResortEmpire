@@ -9,6 +9,7 @@ public sealed class SaveRules
     public Func<BuildingType, int> MaxLevel;
     public Func<BuildingType, int, int> CapacityAtLevel;
     public Func<BuildingType, NeedType> ServicedNeed;
+    public VIPCatalog VIPCatalog;
 }
 
 // Decides whether a loaded save can be trusted. Returns null when it can, otherwise the reason.
@@ -46,6 +47,9 @@ public static class SaveValidator
             return "Negative resources.";
 
         string error = ValidateBuildingsAndWorkers(resort, rules);
+        if (error != null) return error;
+
+        error = VIPService.ValidateSavedData(resort, rules?.VIPCatalog);
         if (error != null) return error;
 
         bool waveExpected = resort.phase == ResortPhase.WAVE_INCOMING || resort.phase == ResortPhase.WAVE_ACTIVE ||
@@ -97,6 +101,21 @@ public static class SaveValidator
             if (building == null || !building.owned || building.assignedWorkerId != worker.id)
                 return $"Worker {worker.id} does not match its building.";
         }
+
+        // Saves from before Managers and Specialists have no lists; that means nobody is hired.
+        if (resort.managers == null) resort.managers = new List<BuildingType>();
+        if (resort.specialists == null) resort.specialists = new List<SpecialistType>();
+        var managersSeen = new HashSet<BuildingType>();
+        foreach (BuildingType managed in resort.managers)
+        {
+            if (!Enum.IsDefined(typeof(BuildingType), managed) || !managersSeen.Add(managed))
+                return "Unknown or duplicate Manager.";
+            if (!resort.GetBuilding(managed).owned) return $"{managed} is not owned but has a Manager.";
+        }
+        var specialistsSeen = new HashSet<SpecialistType>();
+        foreach (SpecialistType specialist in resort.specialists)
+            if (!Enum.IsDefined(typeof(SpecialistType), specialist) || !specialistsSeen.Add(specialist))
+                return "Unknown or duplicate Specialist.";
 
         foreach (BuildingData building in resort.buildings)
         {

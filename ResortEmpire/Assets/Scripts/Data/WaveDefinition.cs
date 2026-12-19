@@ -68,6 +68,7 @@ public sealed class WaveRewardSettings
     public int coinsPerNeedUnit;
     public float[] coinMultipliersByRating; // 1★ through 5★, then Perfect.
     public int[] energyByStars; // 1★ through 5★. Perfect uses the 5★ entry.
+    public int[] materialsByRating; // 1★ through 5★, then Perfect. Left out = no Materials.
     public int resortValueGain;
 
     internal void Validate()
@@ -78,6 +79,9 @@ public sealed class WaveRewardSettings
             energyByStars == null || energyByStars.Length != 5 ||
             Array.Exists(energyByStars, value => value < 0))
             throw new ArgumentException("Wave rewards require nonnegative values, six Coin multipliers, and five Energy drops.");
+        if (materialsByRating != null &&
+            (materialsByRating.Length != 6 || Array.Exists(materialsByRating, value => value < 0)))
+            throw new ArgumentException("Wave Materials rewards need six nonnegative values (1★ to 5★, then Perfect).");
     }
 }
 

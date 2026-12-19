@@ -11,6 +11,7 @@ public sealed class BuildingDefinition : ScriptableObject
         [Min(1)] public int capacity = 3;
         [Min(1)] public int workerSlots = 1;
         [Min(0)] public int costCoins;
+        [Min(0)] public int costMaterials; // only Lv4 and Lv5 need Materials
     }
 
     [SerializeField] private BuildingType type;
@@ -40,6 +41,8 @@ public sealed class BuildingDefinition : ScriptableObject
     public int GetWorkerSlots(int level) => GetLevel(level).workerSlots;
     // Lv1 is the purchase price. Later levels store the price to upgrade to that level.
     public int GetCostCoins(int level) => GetLevel(level).costCoins;
+    // Materials needed to upgrade to that level, on top of the Coins.
+    public int GetCostMaterials(int level) => GetLevel(level).costMaterials;
 
     private LevelConfig GetLevel(int level)
     {
