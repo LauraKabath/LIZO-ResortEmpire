@@ -9,8 +9,8 @@ A 2D isometric mobile resort management game developed by **LIZO Project**.
 - **Game Engine:** Unity 6.3 LTS (6000.3.26f1)
 - **Target Platforms:** Android and iOS
 - **Orientation:** Landscape
-- **Development Status:** Sprint 4 Completed – Prototype Release
-- **Current Version:** v0.4.0
+- **Development Status:** Sprint 5 Completed – MVP Development
+- **Current Version:** v0.5.0
 
 ## Getting Started
 
@@ -73,6 +73,25 @@ A 2D isometric mobile resort management game developed by **LIZO Project**.
 
 **Note:** Version `v0.4.0` represents the completed course prototype. Additional gameplay systems planned for the MVP are not included in this release.
 
+## Sprint 5 – MVP Foundations and VIP Systems
+
+- Hiring additional Workers using Coins, including progressive hiring costs, Worker limits based on available building slots, and validation of available resources.
+- Hiring five building-specific Managers using Coins to permanently improve the service performance of their respective buildings without occupying Worker slots.
+- Hiring Butler and Captain Specialists for VIP preparation without assigning them to regular service buildings or occupying Worker slots.
+- Dedicated Worker hiring and Management UI, including separate Managers and Specialists sections with prices and hiring status.
+- Materials as wave rewards based on wave ratings, with resource balances displayed in the TopBar and Materials included in the Wave Complete rewards.
+- Materials cost and affordability validation for future Level 4 and Level 5 building upgrades, including protection against resource deduction when an upgrade cannot be purchased.
+- Four VIP guest types: Travel Blogger, Wedding Couple, Investor, and Influencer, with offers becoming available after claiming rewards from Waves 1, 3, 5, and 7 respectively.
+- VIP offer preview with three regular requests and one bonus request, including the ability to accept, postpone, or decline a visit without blocking regular guest waves.
+- Guest Request Board displaying accepted VIP requests, their states, required Materials, and staff or building requirements.
+- VIP request readiness based on available Materials, with missing Managers, Specialists, or buildings recorded as quality-related conditions rather than blocking requirements.
+- VIP request state tracking (MISSING, READY, IN_PROGRESS, and COMPLETED) and bonus request unlocking logic after completing all three regular requests.
+- Responsive VIP Offer Panel and Guest Request Board with SafeArea support and navigation between available offers and accepted VIP visits.
+- Extended Save/Load support for recruited staff, Materials, VIP offer decisions, and VIP request states.
+- Background music integrated into the main menu and gameplay, with scene-based track switching and offline playback.
+
+**Note:** Version `v0.5.0` extends the completed prototype with foundational MVP systems. Level 4 and Level 5 building content is not yet available in normal gameplay. Materials cost validation for these levels is implemented. VIP request execution, timers, Energy usage, quality evaluation, and reward claiming remain planned for subsequent development.
+
 ## Testing
 
 Testing is performed continuously throughout development to verify individual features and their integration.
@@ -117,7 +136,23 @@ The team performed:
 - Additional UI checks for building purchase restrictions and modal text display.
 - Manual gameplay balance checks against prototype rules WR7 and WR8, using selected passive and fully upgraded wave scenarios.
 
-The prototype has completed release smoke testing. Full MVP testing remains outside the scope of this version.
+The prototype has completed release smoke testing. Full MVP testing remains outside the scope of version `v0.4.0`.
+
+### Sprint 5 – MVP Foundations Validation
+
+The team performed:
+
+- Functional and automated smoke testing of Worker hiring, including hiring costs, Worker limits, available building slots, and prevention of invalid purchases.
+- Verification of Manager and Specialist hiring, building-specific Manager performance improvements, and staff persistence through Save/Load.
+- Testing of Materials rewards, balance display, resource spending, Level 4 and Level 5 upgrade cost validation, and protection against invalid transactions.
+- Verification of VIP offer availability after the configured wave milestones, offer previews, and Accept, Maybe Later, and Decline decisions.
+- Testing of accepted VIP request management, Materials-based readiness, soft staff and building requirements, and bonus request unlocking logic.
+- Verification of VIP data persistence, responsive panel layouts in Unity Device Simulator, and compatibility with regular wave progression and Worker allocation.
+- Verification of background music playback in the main menu and during gameplay.
+- Automated VIP smoke testing covering data models, offer decisions, request states, and UI presentation.
+- Integration and regression testing of existing gameplay functionality.
+
+All Sprint 5 smoke tests and acceptance tests passed. VIP request execution and subsequent VIP reward mechanics remain outside the scope of this release.
 
 ## Development
 
