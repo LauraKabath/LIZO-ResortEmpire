@@ -1,0 +1,453 @@
+fileFormatVersion: 2
+guid: a2f63e6e0acbc5949a4fd5d3a583210f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1469617614775797613
+    second: VIP_request_buttons_0
+  - first:
+      213: 8246519995671917553
+    second: VIP_request_buttons_1
+  - first:
+      213: 7305096774461942079
+    second: VIP_request_buttons_2
+  - first:
+      213: -4671718093401455805
+    second: VIP_request_buttons_3
+  - first:
+      213: -738766440498853724
+    second: VIP_request_buttons_4
+  - first:
+      213: 5151544782809345964
+    second: VIP_request_buttons_5
+  - first:
+      213: 6232310314361268184
+    second: VIP_request_buttons_6
+  - first:
+      213: 4045406588568447218
+    second: VIP_request_buttons_7
+  - first:
+      213: -7450854347189730378
+    second: VIP_request_buttons_8
+  - first:
+      213: -5612643720996585757
+    second: VIP_request_buttons_9
+  - first:
+      213: 3155549353151093008
+    second: VIP_request_buttons_10
+  - first:
+      213: 5060022602380933229
+    second: VIP_request_buttons_11
+  - first:
+      213: -5049709287518828205
+    second: VIP_request_buttons_12
+  - first:
+      213: 6304584620140584663
+    second: VIP_request_buttons_13
+  - first:
+      213: -3095041112708370357
+    second: VIP_request_buttons_14
+  - first:
+      213: 2426033597914196665
+    second: VIP_request_buttons_15
+  - first:
+      213: -6903246266045197445
+    second: VIP_request_buttons_16
+  - first:
+      213: 4517071768682621750
+    second: VIP_request_buttons_17
+  - first:
+      213: 2504613802732471770
+    second: VIP_request_buttons_18
+  - first:
+      213: -2496524724039875551
+    second: VIP_request_buttons_19
+  - first:
+      213: 3268425020870216336
+    second: VIP_request_buttons_20
+  - first:
+      213: -1386057939985849713
+    second: VIP_request_buttons_21
+  - first:
+      213: 4761916158496012359
+    second: VIP_request_buttons_22
+  - first:
+      213: 5456005991692008119
+    second: VIP_request_buttons_23
+  - first:
+      213: 6745044747256166477
+    second: VIP_request_buttons_24
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: VIP_request_buttons_0
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 748
+        width: 445
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d674e5c2f61256410800000000000000
+      internalID: 1469617614775797613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VIP_request_buttons_1
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 454
+        width: 445
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 48c323fc1301ecf43bb61b0f44354889
+      internalID: 8246519995671917553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VIP_request_buttons_2
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 159
+        width: 445
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 146eaa6167a5efd4db35c4e87f859f05
+      internalID: 7305096774461942079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VIP_request_buttons_3
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 748
+        width: 445
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d23e57830af0e747a0496f0c9031e7f
+      internalID: -4671718093401455805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VIP_request_buttons_4
+      rect:
+        serializedVersion: 2
+        x: 971
+        y: 748
+        width: 445
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 83b883fec6abb6f47865bfaf17d1f4b2
+      internalID: -738766440498853724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VIP_request_buttons_5
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 455
+        width: 445
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 313d72818a43d7a43837c9a6344e4f7d
+      internalID: 5151544782809345964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VIP_request_buttons_6
+      rect:
+        serializedVersion: 2
+        x: 971
+        y: 455
+        width: 445
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9f55ef7988f7e346ba70fa9255417f9
+      internalID: 6232310314361268184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VIP_request_buttons_7
+      rect:
+        serializedVersion: 2
+        x: 500
+        y: 159
+        width: 445
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5191cf87d3fc2ee41bec5f9364bac88d
+      internalID: 4045406588568447218
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VIP_request_buttons_8
+      rect:
+        serializedVersion: 2
+        x: 971
+        y: 159
+        width: 445
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 26fd71285b03230448f754a61108652e
+      internalID: -7450854347189730378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 0c4725ca0e517b140915b2c720e3320f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":1448.0,"y":1086.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      VIP_request_buttons_0: 1469617614775797613
+      VIP_request_buttons_1: 8246519995671917553
+      VIP_request_buttons_2: 7305096774461942079
+      VIP_request_buttons_3: -4671718093401455805
+      VIP_request_buttons_4: -738766440498853724
+      VIP_request_buttons_5: 5151544782809345964
+      VIP_request_buttons_6: 6232310314361268184
+      VIP_request_buttons_7: 4045406588568447218
+      VIP_request_buttons_8: -7450854347189730378
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

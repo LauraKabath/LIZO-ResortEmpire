@@ -1,0 +1,236 @@
+{
+  "guests": [
+    {
+      "id": "travel_blogger",
+      "displayName": "Travel Blogger",
+      "unlockAfterWave": 1,
+      "requests": [
+        {
+          "id": "blogger_welcome_tour",
+          "displayName": "Welcome Tour",
+          "requiredMaterials": 0,
+          "isBonus": false,
+          "requiredManagers": [
+            "Reception"
+          ],
+          "requiredSpecialists": [],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        },
+        {
+          "id": "blogger_local_cuisine",
+          "displayName": "Local Cuisine Tasting",
+          "requiredMaterials": 1,
+          "isBonus": false,
+          "requiredManagers": [
+            "Restaurant"
+          ],
+          "requiredSpecialists": [],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        },
+        {
+          "id": "blogger_island_experience",
+          "displayName": "Island Experience",
+          "requiredMaterials": 1,
+          "isBonus": false,
+          "requiredManagers": [],
+          "requiredSpecialists": [
+            "Captain"
+          ],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        },
+        {
+          "id": "blogger_sunset_cocktail",
+          "displayName": "Sunset Cocktail",
+          "requiredMaterials": 1,
+          "isBonus": true,
+          "requiredManagers": [
+            "BeachBar"
+          ],
+          "requiredSpecialists": [],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        }
+      ]
+    },
+    {
+      "id": "wedding_couple",
+      "displayName": "Wedding Couple",
+      "unlockAfterWave": 3,
+      "requests": [
+        {
+          "id": "wedding_romantic_welcome",
+          "displayName": "Romantic Welcome",
+          "requiredMaterials": 1,
+          "isBonus": false,
+          "requiredManagers": [
+            "Reception"
+          ],
+          "requiredSpecialists": [
+            "Butler"
+          ],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        },
+        {
+          "id": "wedding_candlelight_dinner",
+          "displayName": "Candlelight Dinner",
+          "requiredMaterials": 1,
+          "isBonus": false,
+          "requiredManagers": [
+            "Restaurant"
+          ],
+          "requiredSpecialists": [],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        },
+        {
+          "id": "wedding_couples_spa",
+          "displayName": "Couples Spa",
+          "requiredMaterials": 1,
+          "isBonus": false,
+          "requiredManagers": [],
+          "requiredSpecialists": [],
+          "requiredBuildings": [],
+          "requiresSpa": true
+        },
+        {
+          "id": "wedding_sunset_cruise",
+          "displayName": "Private Sunset Cruise",
+          "requiredMaterials": 1,
+          "isBonus": true,
+          "requiredManagers": [],
+          "requiredSpecialists": [
+            "Captain"
+          ],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        }
+      ]
+    },
+    {
+      "id": "investor",
+      "displayName": "Investor",
+      "unlockAfterWave": 5,
+      "requests": [
+        {
+          "id": "investor_resort_inspection",
+          "displayName": "Resort Inspection",
+          "requiredMaterials": 1,
+          "isBonus": false,
+          "requiredManagers": [
+            "Reception"
+          ],
+          "requiredSpecialists": [],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        },
+        {
+          "id": "investor_executive_lunch",
+          "displayName": "Executive Lunch",
+          "requiredMaterials": 1,
+          "isBonus": false,
+          "requiredManagers": [
+            "Restaurant"
+          ],
+          "requiredSpecialists": [
+            "Butler"
+          ],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        },
+        {
+          "id": "investor_pool_experience",
+          "displayName": "Private Pool Experience",
+          "requiredMaterials": 2,
+          "isBonus": false,
+          "requiredManagers": [
+            "Pool"
+          ],
+          "requiredSpecialists": [],
+          "requiredBuildings": [
+            "Pool"
+          ],
+          "requiresSpa": false
+        },
+        {
+          "id": "investor_investment_reception",
+          "displayName": "Investment Reception",
+          "requiredMaterials": 1,
+          "isBonus": true,
+          "requiredManagers": [
+            "BeachBar"
+          ],
+          "requiredSpecialists": [
+            "Butler"
+          ],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        }
+      ]
+    },
+    {
+      "id": "influencer",
+      "displayName": "Influencer",
+      "unlockAfterWave": 7,
+      "requests": [
+        {
+          "id": "influencer_ocean_view_shoot",
+          "displayName": "Ocean View Photo Shoot",
+          "requiredMaterials": 1,
+          "isBonus": false,
+          "requiredManagers": [
+            "Bungalows"
+          ],
+          "requiredSpecialists": [],
+          "requiredBuildings": [
+            "Bungalows"
+          ],
+          "requiresSpa": false
+        },
+        {
+          "id": "influencer_wellness_shoot",
+          "displayName": "Wellness Content Shoot",
+          "requiredMaterials": 2,
+          "isBonus": false,
+          "requiredManagers": [],
+          "requiredSpecialists": [
+            "Butler"
+          ],
+          "requiredBuildings": [],
+          "requiresSpa": true
+        },
+        {
+          "id": "influencer_pool_experience",
+          "displayName": "Luxury Pool Experience",
+          "requiredMaterials": 2,
+          "isBonus": false,
+          "requiredManagers": [
+            "Pool"
+          ],
+          "requiredSpecialists": [],
+          "requiredBuildings": [
+            "Pool"
+          ],
+          "requiresSpa": false
+        },
+        {
+          "id": "influencer_island_cruise",
+          "displayName": "Exclusive Island Cruise",
+          "requiredMaterials": 1,
+          "isBonus": true,
+          "requiredManagers": [
+            "BeachBar"
+          ],
+          "requiredSpecialists": [
+            "Captain"
+          ],
+          "requiredBuildings": [],
+          "requiresSpa": false
+        }
+      ]
+    }
+  ]
+}

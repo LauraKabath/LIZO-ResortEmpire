@@ -9,6 +9,7 @@ public sealed class SaveRules
     public Func<BuildingType, int> MaxLevel;
     public Func<BuildingType, int, int> CapacityAtLevel;
     public Func<BuildingType, NeedType> ServicedNeed;
+    public VIPCatalog VIPCatalog;
 }
 
 // Decides whether a loaded save can be trusted. Returns null when it can, otherwise the reason.
@@ -46,6 +47,9 @@ public static class SaveValidator
             return "Negative resources.";
 
         string error = ValidateBuildingsAndWorkers(resort, rules);
+        if (error != null) return error;
+
+        error = VIPService.ValidateSavedData(resort, rules?.VIPCatalog);
         if (error != null) return error;
 
         bool waveExpected = resort.phase == ResortPhase.WAVE_INCOMING || resort.phase == ResortPhase.WAVE_ACTIVE ||
