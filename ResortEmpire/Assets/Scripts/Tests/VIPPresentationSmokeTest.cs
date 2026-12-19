@@ -1,0 +1,71 @@
+using System;
+using UnityEngine;
+
+public sealed class VIPPresentationSmokeTest : MonoBehaviour
+{
+    private int passed, failed;
+    private void Start() => RunTests();
+
+    [ContextMenu("Run VIP Presentation Tests")]
+    public void RunTests()
+    {
+        passed = failed = 0;
+        try
+        {
+            TextAsset asset = Resources.Load<TextAsset>("VIPGuests");
+            if (asset == null) throw new InvalidOperationException("VIPGuests.json not found.");
+            VIPCatalog catalog = JsonUtility.FromJson<VIPCatalog>(asset.text);
+            catalog.Validate();
+            ResortData resort = ResortData.CreatePrototypeStart(3700, 5, 0);
+            var service = new VIPService(resort, catalog);
+            bool allCosts = true;
+            foreach (VIPGuestDefinition guest in catalog.guests)
+                foreach (VIPRequestDefinition definition in guest.requests)
+                    allCosts &= VIPPanelUI.FormatRequirements(definition).Contains("Materials: " + definition.requiredMaterials);
+            Check("All 16 preview requests show their Materials cost", allCosts);
+
+            const string cuisine = "blogger_local_cuisine";
+            const string spa = "wedding_couples_spa";
+            const string island = "blogger_island_experience";
+            const string pool = "investor_pool_experience";
+            Check("Offer preview shows Manager by actual staff name",
+                VIPPanelUI.FormatRequirements(catalog.GetRequest(cuisine)).Contains("Chef"));
+            Check("Offer preview shows specialist and Spa requirements",
+                VIPPanelUI.FormatRequirements(catalog.GetRequest(island)).Contains("Captain") &&
+                VIPPanelUI.FormatRequirements(catalog.GetRequest(spa)).Contains("Spa"));
+            Check("Offer preview shows both required building and Manager",
+                VIPPanelUI.FormatRequirements(catalog.GetRequest(pool)).Contains("Pool") &&
+                VIPPanelUI.FormatRequirements(catalog.GetRequest(pool)).Contains("Lifeguard"));
+
+            service.TryAccept("travel_blogger", 1, out _);
+            VIPRequestDefinition def = catalog.GetRequest(cuisine);
+            string missing = VIPPanelUI.FormatBoardConditions(VIPRequestState.MISSING, def, service.GetReadiness(cuisine));
+            Check("MISSING row displays hard shortage and independent missing Manager",
+                missing.Contains("missing 1") && missing.Contains("Chef: missing"));
+            resort.materials = 1;
+            service.RefreshRequests();
+            string ready = VIPPanelUI.FormatBoardConditions(VIPRequestState.READY, def, service.GetReadiness(cuisine));
+            Check("READY row still displays missing soft role",
+                !ready.Contains("missing 1") && ready.Contains("Chef: missing"));
+            resort.managers.Add(BuildingType.Restaurant);
+            string hired = VIPPanelUI.FormatBoardConditions(VIPRequestState.READY, def, service.GetReadiness(cuisine));
+            Check("Hired role remains visible as a fulfilled requirement", hired.Contains("Chef: hired"));
+            Check("Completed request does not suggest paying Materials again",
+                VIPPanelUI.FormatBoardConditions(VIPRequestState.COMPLETED, def, null) == "Request completed");
+            Check("In-progress request does not suggest paying Materials again",
+                VIPPanelUI.FormatBoardConditions(VIPRequestState.IN_PROGRESS, def, null) == "Service in progress");
+        }
+        catch (Exception exception)
+        {
+            failed++;
+            Debug.LogException(exception, this);
+        }
+        Debug.Log($"VIP Presentation Results: {passed} PASSED, {failed} FAILED", this);
+    }
+
+    private void Check(string name, bool condition)
+    {
+        if (condition) { passed++; Debug.Log("[PASS] " + name, this); }
+        else { failed++; Debug.LogError("[FAIL] " + name, this); }
+    }
+}

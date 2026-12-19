@@ -21,6 +21,7 @@ public sealed class ResortData
     public List<BuildingType> managers = new List<BuildingType>();
     // Hired Specialists. They are not Workers and take no slot.
     public List<SpecialistType> specialists = new List<SpecialistType>();
+    public VIPData vip = new VIPData();
 
     // Balancing values for coins/energy/value deliberately left to game initialization.
     public static ResortData CreatePrototypeStart(int coins, int energy, int resortValue,

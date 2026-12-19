@@ -86,6 +86,8 @@ public sealed class GameController : MonoBehaviour
 
     private ResortSession session;
     private WaveCatalog waveCatalog;
+    private VIPCatalog vipCatalog;
+    private VIPService vipService;
     private WaveSimulation waveSimulation;
     private bool upgradeSuggestionOpen;
 
@@ -293,7 +295,8 @@ public sealed class GameController : MonoBehaviour
         WaveExists = number => waveCatalog.GetWave(number) != null,
         MaxLevel = type => GetBuildingDefinition(type).MaxLevel,
         CapacityAtLevel = (type, level) => GetBuildingDefinition(type).GetCapacity(level),
-        ServicedNeed = type => GetBuildingDefinition(type).ServicedNeed
+        ServicedNeed = type => GetBuildingDefinition(type).ServicedNeed,
+        VIPCatalog = vipCatalog
     };
 
     // Null means "start a new game".
@@ -551,6 +554,8 @@ public sealed class GameController : MonoBehaviour
             if (waveCatalog.rewards == null)
                 throw new InvalidOperationException("Configure reward settings in Waves.json.");
 
+            LoadVIPCatalog();
+
             // Continue the save, or start a new game (which then replaces the save).
             GameSaveData save = ChooseStartingSave();
             WaveSimulation restoredWave = null;
@@ -567,6 +572,7 @@ public sealed class GameController : MonoBehaviour
             Workers.Changed += CheckSuddenRushStaffed;
             Workers.Changed += HandleWorkersChangedForSave;
             session = new ResortSession(resortData);
+            if (vipCatalog != null) vipService = new VIPService(resortData, vipCatalog);
             session.PhaseChanged += HandlePhaseChanged;
             StartedFromSave = save != null;
             if (save != null)
@@ -713,6 +719,7 @@ public sealed class GameController : MonoBehaviour
 
         Data.resortValue += gain;
         RequestSave($"{type} bought");
+        RefreshVIPRequests(true);
         return true;
     }
 
@@ -766,6 +773,7 @@ public sealed class GameController : MonoBehaviour
                       $"{definition.GetCostCoins(building.level)} Coins.", this);
         BuildingUpgraded?.Invoke(type);
         RequestSave($"{type} upgraded");
+        RefreshVIPRequests(true);
         return true;
     }
 
@@ -811,6 +819,7 @@ public sealed class GameController : MonoBehaviour
             return false;
 
         RequestSave("Materials spent");
+        RefreshVIPRequests(true);
         return true;
     }
 
@@ -901,6 +910,104 @@ public sealed class GameController : MonoBehaviour
     }
 
 
+    // --- VIP offers and accepted requests ---
+    public event Action VIPChanged;
+    public bool IsVIPAvailable => IsInitialized && vipService != null;
+
+    public int ClaimedWaveCount => IsInitialized
+        ? VIPService.GetClaimedWaveCount(Data.nextWaveNumber, Phase, rewardClaimed) : 0;
+
+    private void LoadVIPCatalog()
+    {
+        try
+        {
+            TextAsset asset = Resources.Load<TextAsset>("VIPGuests");
+            if (asset == null) throw new InvalidOperationException("VIPGuests.json is missing.");
+            VIPCatalog loaded = JsonUtility.FromJson<VIPCatalog>(asset.text);
+            if (loaded == null) throw new InvalidOperationException("VIPGuests.json is empty.");
+            loaded.Validate();
+            vipCatalog = loaded;
+        }
+        catch (Exception exception)
+        {
+            // VIP is optional. Invalid VIP content must not disable regular waves.
+            vipCatalog = null;
+            Debug.LogWarning("VIP offers are unavailable: " + exception.Message, this);
+        }
+    }
+
+    public List<VIPGuestDefinition> GetAvailableVIPOffers() =>
+        IsVIPAvailable ? vipService.GetAvailableOffers(ClaimedWaveCount) : new List<VIPGuestDefinition>();
+
+    public VIPOfferState GetVIPOfferState(string guestId) => IsVIPAvailable
+        ? vipService.GetOfferState(guestId) : VIPOfferState.UNDECIDED;
+
+    public VIPGuestDefinition GetVIPGuestDefinition(string guestId) =>
+        IsVIPAvailable ? vipCatalog.GetGuest(guestId) : null;
+
+    public VIPRequestDefinition GetVIPRequestDefinition(string requestId) =>
+        IsVIPAvailable ? vipCatalog.GetRequest(requestId) : null;
+
+    public VIPGuestDefinition GetVIPGuestForRequest(string requestId) =>
+        IsVIPAvailable ? vipCatalog.GetGuestForRequest(requestId) : null;
+
+    public IReadOnlyList<VIPRequest> GetVIPRequests() =>
+        IsVIPAvailable ? vipService.GetRequests() : (IReadOnlyList<VIPRequest>)Array.Empty<VIPRequest>();
+
+    // Spa is not a BuildingType in the current project. Connect its ownership here when the dedicated Spa feature is implemented.
+    public VIPRequestReadiness GetVIPRequestReadiness(string requestId) =>
+        IsVIPAvailable ? vipService.GetReadiness(requestId, hasSpa: false) : null;
+
+    // Future VIP execution calls this after its state transitions.
+    // forceNotify also covers display changes that do not alter READY/MISSING.
+    public void RefreshVIPRequests(bool forceNotify = false)
+    {
+        if (!IsVIPAvailable) return;
+        bool changed = vipService.RefreshRequests();
+        if (changed) RequestSave("VIP request states updated");
+        if (changed || forceNotify) VIPChanged?.Invoke();
+    }
+
+    public bool TryAcceptVIPOffer(string guestId, out string error) =>
+        TryDecideVIPOffer(guestId, VIPOfferState.ACCEPTED, out error);
+
+    public bool TryDeferVIPOffer(string guestId, out string error) =>
+        TryDecideVIPOffer(guestId, VIPOfferState.DEFERRED, out error);
+
+    public bool TryDeclineVIPOffer(string guestId, out string error) =>
+        TryDecideVIPOffer(guestId, VIPOfferState.DECLINED, out error);
+
+    private bool TryDecideVIPOffer(string guestId, VIPOfferState decision, out string error)
+    {
+        if (!IsVIPAvailable || !EnsureReady())
+        {
+            error = "VIP offers are unavailable.";
+            return false;
+        }
+
+        bool success;
+        switch (decision)
+        {
+            case VIPOfferState.ACCEPTED:
+                success = vipService.TryAccept(guestId, ClaimedWaveCount, out error);
+                break;
+            case VIPOfferState.DEFERRED:
+                success = vipService.TryDefer(guestId, ClaimedWaveCount, out error);
+                break;
+            case VIPOfferState.DECLINED:
+                success = vipService.TryDecline(guestId, ClaimedWaveCount, out error);
+                break;
+            default:
+                error = "Unknown VIP decision.";
+                return false;
+        }
+        if (!success) return false;
+
+        RequestSave("VIP offer " + decision);
+        RefreshVIPRequests(true);
+        return true;
+    }
+
     // --- Managers and Specialists. Logic only; the buttons are in the Staff panel. ---
 
     public event Action StaffChanged;
@@ -947,6 +1054,7 @@ public sealed class GameController : MonoBehaviour
         Debug.Log($"Hired {StaffCatalog.GetManagerName(building)} for {cost} Coins at {building}.", this);
         RequestSave("Manager hired");
         StaffChanged?.Invoke();
+        RefreshVIPRequests(true);
         return true;
     }
 
@@ -962,6 +1070,7 @@ public sealed class GameController : MonoBehaviour
         Debug.Log($"Hired {StaffCatalog.GetSpecialistName(specialist)} for {cost} Coins.", this);
         RequestSave("Specialist hired");
         StaffChanged?.Invoke();
+        RefreshVIPRequests(true);
         return true;
     }
 
@@ -1288,6 +1397,7 @@ public sealed class GameController : MonoBehaviour
         rewardClaimed = true;
         error = null;
         RequestSave("rewards claimed");
+        RefreshVIPRequests(true);
         Debug.Log($"Claimed wave {LastWaveReward.WaveNumber} rewards: " +
           $"{LastWaveReward.Coins} Coins, {LastEnergyAdded}/{LastWaveReward.Energy} Energy " +
           $"(max {maxEnergy}), {LastWaveReward.ResortValue} Resort Value, " +
@@ -1477,6 +1587,7 @@ public sealed class GameController : MonoBehaviour
         RefreshStartWaveButton();
 
         PhaseChanged?.Invoke(phase);
+        RefreshVIPRequests(true);
 
         if (phase == ResortPhase.AWAITING_WAVE || phase == ResortPhase.WAVE_ACTIVE ||
             phase == ResortPhase.WAVE_PAUSED || phase == ResortPhase.WAVE_COMPLETE)
