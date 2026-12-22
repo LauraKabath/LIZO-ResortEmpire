@@ -23,6 +23,18 @@ public sealed class VIPOfferData
 {
     public string guestId;
     public VIPOfferState state = VIPOfferState.UNDECIDED;
+    public bool visitFinalized;
+    public bool rewardsClaimed;
+    public VIPVisitResult result;
+}
+
+[Serializable]
+public sealed class VIPVisitResult
+{
+    public int satisfactionPercent;
+    public int stars;
+    public bool bonusCompleted;
+    public int coins, energy, materials, gems, resortValue, reputation;
 }
 
 [Serializable]
@@ -30,6 +42,10 @@ public sealed class VIPRequest
 {
     public string requestId;
     public VIPRequestState state = VIPRequestState.MISSING;
+    public float remainingSeconds;
+    public int qualityPercent;
+    public bool qualityBoostUsed;
+    public bool speedUpUsed;
 }
 
 [Serializable]

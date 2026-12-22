@@ -24,6 +24,9 @@ public sealed class VIPPanelUI : MonoBehaviour
         public TMP_Text conditions;
         public Button action;
         public TMP_Text actionLabel;
+        // Optional manual prefab references. Otherwise clone the existing button once at runtime.
+        public Button boostAction;
+        public TMP_Text boostLabel;
     }
 
     [Header("Scene")]
@@ -70,7 +73,6 @@ public sealed class VIPPanelUI : MonoBehaviour
     [SerializeField] private Color progressColor = new Color(0.8f, 0.36f, 0.08f);
     [SerializeField] private Color completedColor = new Color(0.33f, 0.21f, 0.58f);
     
-    public event Action<string, VIPRequestState> RequestActionRequested;
 
     private readonly Dictionary<string, Sprite> portraits = new Dictionary<string, Sprite>();
     private readonly List<VIPGuestDefinition> offers = new List<VIPGuestDefinition>();
@@ -80,6 +82,11 @@ public sealed class VIPPanelUI : MonoBehaviour
     private string selectedGuest;
     private bool showingRequests;
     private GameController subscribedGame;
+    private float nextTimerRefresh;
+    private int displayedEnergy = -1;
+    private Button visitAction;
+    private TMP_Text visitActionLabel;
+    private LayoutElement visitFooterLayout;
 
     private void Awake()
     {
@@ -105,9 +112,84 @@ public sealed class VIPPanelUI : MonoBehaviour
         for (int i = 0; i < requestRows.Length; i++)
         {
             int index = i;
-            requestRows[i].action.onClick.AddListener(() => RequestAction(index));
+            RequestRow row = requestRows[i];
+            row.action.onClick.AddListener(() => RequestAction(index));
+            CreateBoostButton(row, index);
         }
+        CreateVisitAction();
         CreatePortraits();
+    }
+
+    private void CreateBoostButton(RequestRow row, int index)
+    {
+        if (row.boostAction == null)
+        {
+            row.boostAction = Instantiate(row.action, row.action.transform.parent, false);
+            row.boostAction.name = "EnergyBoostAction";
+            row.boostAction.transform.SetSiblingIndex(row.action.transform.GetSiblingIndex() + 1);
+            row.boostAction.onClick = new Button.ButtonClickedEvent();
+            LayoutElement layout = row.boostAction.GetComponent<LayoutElement>();
+            if (layout != null)
+            {
+                if (layout.minWidth > 100f) layout.minWidth = 100f;
+                if (layout.preferredWidth > 125f) layout.preferredWidth = 125f;
+            }
+        }
+        if (row.boostLabel == null) row.boostLabel = row.boostAction.GetComponentInChildren<TMP_Text>(true);
+        if (row.boostLabel != null) row.boostLabel.text = "BOOST";
+        row.boostAction.onClick.AddListener(() => BoostRequest(index));
+        row.boostAction.gameObject.SetActive(false);
+    }
+
+    private void CreateVisitAction()
+    {
+        Transform parent = bonusHint.transform.parent;
+        int index = bonusHint.transform.GetSiblingIndex();
+        GameObject footer = new GameObject("VisitFooter", typeof(RectTransform),
+            typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+        footer.layer = bonusHint.gameObject.layer;
+        footer.transform.SetParent(parent, false);
+        footer.transform.SetSiblingIndex(index);
+        HorizontalLayoutGroup layout = footer.GetComponent<HorizontalLayoutGroup>();
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+        layout.spacing = 8f;
+        visitFooterLayout = footer.GetComponent<LayoutElement>();
+        visitFooterLayout.minHeight = 24f;
+        visitFooterLayout.preferredHeight = 24f;
+        bonusHint.transform.SetParent(footer.transform, false);
+        LayoutElement hintLayout = bonusHint.GetComponent<LayoutElement>();
+        if (hintLayout == null) hintLayout = bonusHint.gameObject.AddComponent<LayoutElement>();
+        hintLayout.flexibleWidth = 1f;
+        hintLayout.preferredWidth = 0f;
+        visitAction = Instantiate(requestRows[0].action, footer.transform, false);
+        visitAction.name = "VisitAction";
+        visitAction.onClick = new Button.ButtonClickedEvent();
+        visitAction.onClick.AddListener(VisitAction);
+        visitActionLabel = visitAction.GetComponentInChildren<TMP_Text>(true);
+        LayoutElement buttonLayout = visitAction.GetComponent<LayoutElement>();
+        if (buttonLayout != null)
+        {
+            buttonLayout.minWidth = 130f;
+            buttonLayout.preferredWidth = 170f;
+        }
+        visitAction.gameObject.SetActive(false);
+    }
+
+    private void VisitAction()
+    {
+        if (!CanShow || !showingRequests || selectedGuest == null) return;
+        string guestId = selectedGuest;
+        string error;
+        if (game.IsVIPVisitFinalized(guestId))
+        {
+            if (!game.TryClaimVIPRewards(guestId, out error)) ShowActionError(error);
+        }
+        else if (!game.TryFinalizeVIPVisit(guestId, out error))
+            ShowActionError(error);
     }
 
     private bool ReferencesValid()
@@ -145,6 +227,26 @@ public sealed class VIPPanelUI : MonoBehaviour
         Refresh();
     }
 
+    private void Update()
+    {
+        if (!CanShow || !showingRequests || !modal.activeSelf || Time.unscaledTime < nextTimerRefresh)
+            return;
+        nextTimerRefresh = Time.unscaledTime + 0.2f;
+        if (game.Data.energy != displayedEnergy)
+        {
+            displayedEnergy = game.Data.energy;
+            Render();
+        }
+        for (int i = 0; i < shownRequests.Count && i < requestRows.Length; i++)
+        {
+            VIPRequest request = shownRequests[i];
+            if (request.state != VIPRequestState.IN_PROGRESS) continue;
+            TMP_Text label = requestRows[i].conditions;
+            string value = FormatExecutionConditions(request);
+            if (label.text != value) label.text = value;
+        }
+    }
+
     private void OnDisable()
     {
         if (subscribedGame != null)
@@ -177,7 +279,10 @@ public sealed class VIPPanelUI : MonoBehaviour
         if (!CanShow) return;
         Refresh();
         if (offers.Count == 0 && accepted.Count == 0) return;
-        showingRequests = offers.Count == 0;
+        VIPGuestDefinition pendingResult = accepted.FirstOrDefault(guest => game.IsVIPVisitFinalized(guest.id));
+        showingRequests = accepted.Count > 0;
+        if (pendingResult != null)
+            selectedGuest = pendingResult.id;
         modal.SetActive(true);
         FitPanel();
         Render();
@@ -230,19 +335,21 @@ public sealed class VIPPanelUI : MonoBehaviour
             {
                 VIPGuestDefinition guest = game.GetVIPGuestForRequest(request.requestId);
                 if (guest != null && game.GetVIPOfferState(guest.id) == VIPOfferState.ACCEPTED &&
-                    seen.Add(guest.id)) accepted.Add(guest);
+                    !game.AreVIPRewardsClaimed(guest.id) && seen.Add(guest.id)) accepted.Add(guest);
             }
         }
         bool visible = CanShow && (offers.Count > 0 || accepted.Count > 0);
         openButton.gameObject.SetActive(visible);
-        openLabel.text = offers.Count > 0 ? $"VIP ({offers.Count})" : "VIP";
+        bool hasPendingResult = accepted.Any(guest => game.IsVIPVisitFinalized(guest.id));
+        openLabel.text = hasPendingResult ? "VIP REWARDS" :
+            accepted.Count > 0 ? "VIP ACTIVE" :
+            offers.Count > 0 ? $"VIP ({offers.Count})" : "VIP";
         if (!visible)
         {
             Close();
             return;
         }
 
-        // Preserve the selected guest across resource changes, or choose the first remaining guest.
         selectedOffer = KeepSelection(offers, selectedOffer);
         selectedGuest = KeepSelection(accepted, selectedGuest);
         if (modal.activeSelf) Render();
@@ -341,12 +448,33 @@ public sealed class VIPPanelUI : MonoBehaviour
             VIPRequest request = game.GetVIPRequests().FirstOrDefault(item => item.requestId == definition.id);
             if (request != null) shownRequests.Add(request);
         }
-        int complete = shownRequests.Count(request => request.state == VIPRequestState.COMPLETED);
-        guestInfo.text = $"{complete} / {shownRequests.Count} requests completed\n" +
+        int complete = shownRequests.Count(request => request.state == VIPRequestState.COMPLETED &&
+            !game.GetVIPRequestDefinition(request.requestId).isBonus);
+        VIPVisitResult result = game.GetVIPVisitResult(guest.id);
+        bool finalized = result != null;
+        guestInfo.text = $"{complete} / 3 requests completed\n" +
             "Materials are required. Staff and buildings affect quality.";
         bool bonusUnlocked = shownRequests.Any(request => game.GetVIPRequestDefinition(request.requestId).isBonus);
-        bonusHint.text = bonusUnlocked ? "Bonus request unlocked." : "Bonus unlocks after all 3 regular requests.";
-        executionHint.gameObject.SetActive(RequestActionRequested == null);
+        bool canFinish = game.CanFinalizeVIPVisit(guest.id);
+        bool bonusComplete = shownRequests.Any(request => request.state == VIPRequestState.COMPLETED &&
+            game.GetVIPRequestDefinition(request.requestId).isBonus);
+        bonusHint.text = canFinish ? (bonusComplete ? "Bonus completed. Finish the visit." : "FINISH skips the optional bonus.") :
+            bonusUnlocked ? "Bonus request unlocked." : "Bonus unlocks after all 3 regular requests.";
+        visitAction.gameObject.SetActive(canFinish || finalized);
+        visitAction.interactable = canFinish || finalized;
+        visitActionLabel.text = finalized ? "CLAIM" : "FINISH";
+        visitFooterLayout.minHeight = visitFooterLayout.preferredHeight = canFinish || finalized ? 46f : 24f;
+        executionHint.gameObject.SetActive(true);
+        displayedEnergy = game.Data.energy;
+        executionHint.text = $"BOOST starts with higher quality ({game.VIPQualityBoostEnergyCost} Energy). SPEED UP halves time ({game.VIPSpeedUpEnergyCost} Energy).";
+        if (finalized)
+        {
+            guestInfo.text = $"3 / 3 requests | {result.stars}/5 stars | {result.satisfactionPercent}% satisfaction\n" +
+                (result.bonusCompleted ? "Bonus completed." : "Bonus not completed.");
+            bonusHint.text = $"Reputation after claim: {(long)game.Data.reputation + result.reputation}";
+            int awardedEnergy = Math.Min(result.energy, Math.Max(0, game.MaxEnergy - game.Data.energy));
+            executionHint.text = FormatVisitRewardSummary(result, awardedEnergy);
+        }
         for (int i = 0; i < requestRows.Length; i++)
         {
             RequestRow row = requestRows[i];
@@ -358,11 +486,31 @@ public sealed class VIPPanelUI : MonoBehaviour
             row.title.text = (definition.isBonus ? "BONUS: " : "") + definition.displayName;
             row.status.text = request.state.ToString().Replace('_', ' ');
             row.status.color = StatusColor(request.state);
-            row.conditions.text = FormatBoardConditions(request.state, definition, game.GetVIPRequestReadiness(request.requestId));
+            VIPRequestReadiness readiness = game.GetVIPRequestReadiness(request.requestId);
+            row.conditions.text = request.state == VIPRequestState.IN_PROGRESS ||
+                request.state == VIPRequestState.COMPLETED
+                ? FormatExecutionConditions(request)
+                : FormatBoardConditions(request.state, definition, readiness);
 
-            bool hasAction = request.state != VIPRequestState.COMPLETED;
+            bool showBoost = !finalized && request.state == VIPRequestState.READY && readiness != null &&
+                readiness.HasMissingSoftRequirements;
+            row.boostAction.gameObject.SetActive(showBoost);
+            row.boostAction.interactable = showBoost && readiness.CanQualityBoost;
+
+            bool hasAction = !finalized && request.state != VIPRequestState.COMPLETED &&
+                !(request.state == VIPRequestState.IN_PROGRESS && request.speedUpUsed);
             row.action.gameObject.SetActive(hasAction);
-            row.action.interactable = hasAction && RequestActionRequested != null;
+            row.action.interactable = hasAction && (request.state == VIPRequestState.MISSING
+                ? readiness != null && readiness.CanFixMaterials
+                : request.state == VIPRequestState.READY
+                    ? readiness != null && readiness.HasEnoughMaterials
+                    : game.GetVIPSpeedUpBlockReason(request.requestId) == null);
+            if (finalized && request.state != VIPRequestState.COMPLETED)
+            {
+                row.status.text = "SKIPPED";
+                row.status.color = completedColor;
+                row.conditions.text = "Optional bonus not served";
+            }
             row.actionLabel.text = request.state == VIPRequestState.MISSING ? "FIX" :
                 request.state == VIPRequestState.IN_PROGRESS ? "SPEED UP" : "START";
         }
@@ -370,10 +518,47 @@ public sealed class VIPPanelUI : MonoBehaviour
 
     private void RequestAction(int index)
     {
-        if (!CanShow || !showingRequests || index >= shownRequests.Count) return;
+        if (!CanShow || !showingRequests || index < 0 || index >= shownRequests.Count) return;
         VIPRequest request = shownRequests[index];
-        if (request.state != VIPRequestState.COMPLETED)
-            RequestActionRequested?.Invoke(request.requestId, request.state);
+        if (request.state == VIPRequestState.MISSING)
+        {
+            if (!game.TryFixVIPMaterials(request.requestId, out string error))
+            {
+                Refresh();
+                executionHint.gameObject.SetActive(true);
+                executionHint.text = error;
+            }
+            return;
+        }
+        if (request.state == VIPRequestState.READY)
+        {
+            if (!game.TryStartVIPRequest(request.requestId, out string error))
+            {
+                Refresh();
+                executionHint.gameObject.SetActive(true);
+                executionHint.text = error;
+            }
+            return;
+        }
+        if (request.state == VIPRequestState.IN_PROGRESS &&
+            !game.TrySpeedUpVIPRequest(request.requestId, out string speedError))
+            ShowActionError(speedError);
+    }
+
+    private void BoostRequest(int index)
+    {
+        if (!CanShow || !showingRequests || index < 0 || index >= shownRequests.Count) return;
+        VIPRequest request = shownRequests[index];
+        if (request.state != VIPRequestState.READY) return;
+        if (!game.TryStartVIPRequest(request.requestId, useEnergy: true, out string error))
+            ShowActionError(error);
+    }
+
+    private void ShowActionError(string error)
+    {
+        Refresh();
+        executionHint.gameObject.SetActive(true);
+        executionHint.text = error;
     }
 
     private Color StatusColor(VIPRequestState state)
@@ -397,13 +582,30 @@ public sealed class VIPPanelUI : MonoBehaviour
         return string.Join("  |  ", parts);
     }
 
+    public static string FormatVisitRewardSummary(VIPVisitResult result, int awardedEnergy) =>
+        $"Coins +{result.coins} | Energy +{awardedEnergy} | Mat +{result.materials} | Gems +{result.gems} | Value +{result.resortValue} | Rep +{result.reputation}";
+
+    public static string FormatExecutionConditions(VIPRequest request)
+    {
+        if (request.state == VIPRequestState.COMPLETED)
+            return $"Quality: {request.qualityPercent}%";
+        if (request.state == VIPRequestState.IN_PROGRESS)
+            return $"Time left: {Math.Ceiling(request.remainingSeconds)}s | Quality: {request.qualityPercent}%";
+        return "";
+    }
+
     public static string FormatBoardConditions(VIPRequestState state, VIPRequestDefinition definition, VIPRequestReadiness readiness)
     {
         if (state == VIPRequestState.COMPLETED) return "Request completed";
         if (state == VIPRequestState.IN_PROGRESS) return "Service in progress";
         if (readiness == null) return "Requirements unavailable";
         string resources = $"Materials: {readiness.RequiredMaterials} required / {readiness.AvailableMaterials} available";
-        if (!readiness.HasEnoughMaterials) resources += $" (missing {readiness.MissingMaterials})";
+        if (!readiness.HasEnoughMaterials)
+        {
+            resources = $"Materials: {readiness.AvailableMaterials}/{readiness.RequiredMaterials} " +
+                $"(missing {readiness.MissingMaterials}) | Fix: {readiness.FixCoinCost} Coins";
+            if (!readiness.CanFixMaterials) resources += $" (need {readiness.MissingCoinsForFix} more)";
+        }
         var soft = new List<string>();
         foreach (BuildingType manager in definition.GetRequiredManagers())
             soft.Add(StaffCatalog.GetManagerName(manager) + (readiness.MissingManagers.Contains(manager) ? ": missing" : ": hired"));
@@ -412,7 +614,14 @@ public sealed class VIPPanelUI : MonoBehaviour
         foreach (BuildingType building in definition.GetRequiredBuildings())
             soft.Add(building + (readiness.MissingBuildings.Contains(building) ? ": missing" : ": owned"));
         if (definition.requiresSpa) soft.Add("Spa" + (readiness.MissingSpa ? ": missing" : ": owned"));
-        return resources + "\n" + (soft.Count > 0 ? string.Join("  |  ", soft) : "No additional requirements");
+        string preparation = soft.Count > 0 ? string.Join("  |  ", soft) : "No additional requirements";
+        if (readiness.HasMissingSoftRequirements)
+        {
+            preparation += $" | Max: {readiness.QualityCapPercent}%";
+            if (state == VIPRequestState.READY)
+                preparation += $" / BOOST: {readiness.BoostedQualityPercent}%";
+        }
+        return resources + "\n" + preparation;
     }
 
     private void CreatePortraits()

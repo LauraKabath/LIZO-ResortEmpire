@@ -41,7 +41,11 @@ public sealed class VIPPresentationSmokeTest : MonoBehaviour
             VIPRequestDefinition def = catalog.GetRequest(cuisine);
             string missing = VIPPanelUI.FormatBoardConditions(VIPRequestState.MISSING, def, service.GetReadiness(cuisine));
             Check("MISSING row displays hard shortage and independent missing Manager",
-                missing.Contains("missing 1") && missing.Contains("Chef: missing"));
+                missing.Contains("missing 1") && missing.Contains("Chef: missing") &&
+                missing.Contains($"Fix: {VIPService.DefaultMaterialCoinCost} Coins"));
+            resort.coins = VIPService.DefaultMaterialCoinCost - 1;
+            string unaffordable = VIPPanelUI.FormatBoardConditions(VIPRequestState.MISSING, def, service.GetReadiness(cuisine));
+            Check("MISSING row displays the missing Coins for FIX", unaffordable.Contains("need 1 more"));
             resort.materials = 1;
             service.RefreshRequests();
             string ready = VIPPanelUI.FormatBoardConditions(VIPRequestState.READY, def, service.GetReadiness(cuisine));
@@ -50,6 +54,25 @@ public sealed class VIPPresentationSmokeTest : MonoBehaviour
             resort.managers.Add(BuildingType.Restaurant);
             string hired = VIPPanelUI.FormatBoardConditions(VIPRequestState.READY, def, service.GetReadiness(cuisine));
             Check("Hired role remains visible as a fulfilled requirement", hired.Contains("Chef: hired"));
+            Check("READY row shows quality cap when a Manager is missing", ready.Contains("Max: 75%"));
+            Check("READY row previews the optional boosted quality",
+                ready.Contains("BOOST: 90%") && !hired.Contains("BOOST:"));
+            Check("MISSING row does not offer a quality boost", !missing.Contains("BOOST:"));
+            Check("Running row shows countdown and captured quality",
+                VIPPanelUI.FormatExecutionConditions(new VIPRequest
+                {
+                    state = VIPRequestState.IN_PROGRESS, remainingSeconds = 4.2f, qualityPercent = 75
+                }) == "Time left: 5s | Quality: 75%");
+            Check("Completed row shows its final quality",
+                VIPPanelUI.FormatExecutionConditions(new VIPRequest
+                {
+                    state = VIPRequestState.COMPLETED, qualityPercent = 100
+                }) == "Quality: 100%");
+            VIPVisitResult result = VIPService.CalculateVisitResult(195, 0, false);
+            string rewardSummary = VIPPanelUI.FormatVisitRewardSummary(result, 1);
+            Check("Reward summary shows actual capped Energy and Reputation",
+                rewardSummary.Contains("Coins +120") && rewardSummary.Contains("Energy +1") &&
+                rewardSummary.Contains("Rep +15"));
             Check("Completed request does not suggest paying Materials again",
                 VIPPanelUI.FormatBoardConditions(VIPRequestState.COMPLETED, def, null) == "Request completed");
             Check("In-progress request does not suggest paying Materials again",
