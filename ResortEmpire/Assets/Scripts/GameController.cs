@@ -71,6 +71,16 @@ public sealed class GameController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float energyBoostDurationSeconds = 15f;
     [SerializeField, Min(1.01f)] private float energyBoostSpeedMultiplier = 2f;
 
+    [Header("VIP preparation")]
+    [SerializeField, Min(1)] private int vipMaterialCoinCost = VIPService.DefaultMaterialCoinCost;
+
+    [SerializeField, Min(0.1f)] private float vipRequestDurationSeconds = VIPService.DefaultRequestDurationSeconds;
+
+    [Header("VIP Energy")]
+    [SerializeField, Min(1)] private int vipQualityBoostEnergyCost = VIPService.DefaultQualityBoostEnergyCost;
+    [SerializeField, Range(1, 24)] private int vipQualityBoostPoints = VIPService.DefaultQualityBoostPoints;
+    [SerializeField, Min(1)] private int vipSpeedUpEnergyCost = VIPService.DefaultSpeedUpEnergyCost;
+
     public WaveEvaluationResult LastWaveEvaluation { get; private set; }
     public WaveRewardResult LastWaveReward { get; private set; }
     public BuildingType? LastWaveBottleneck { get; private set; }
@@ -177,6 +187,7 @@ public sealed class GameController : MonoBehaviour
 
         Data.energy -= energyBoostCost;
         RequestSave($"{type} boosted");
+        RefreshVIPRequests(true);
         Debug.Log($"[SCRUM-205] Boosted {type} for {energyBoostDurationSeconds:F1}s " +
                   $"at x{energyBoostSpeedMultiplier:F2} speed. Cost: {energyBoostCost} Energy.", this);
         return true;
@@ -461,10 +472,11 @@ public sealed class GameController : MonoBehaviour
     {
         if (!IsInitialized) return;
 
-        if (Phase == ResortPhase.WAVE_ACTIVE && autosaveIntervalSeconds > 0f &&
+        bool vipRunning = Phase == ResortPhase.AWAITING_WAVE && vipService != null && vipService.HasRunningRequests;
+        if ((Phase == ResortPhase.WAVE_ACTIVE || vipRunning) && autosaveIntervalSeconds > 0f &&
             Time.unscaledTime >= nextAutosaveTime)
         {
-            if (nextAutosaveTime > 0f) RequestSave("autosave during the wave");
+            if (nextAutosaveTime > 0f) RequestSave("autosave during gameplay");
             nextAutosaveTime = Time.unscaledTime + autosaveIntervalSeconds;
         }
 
@@ -572,7 +584,8 @@ public sealed class GameController : MonoBehaviour
             Workers.Changed += CheckSuddenRushStaffed;
             Workers.Changed += HandleWorkersChangedForSave;
             session = new ResortSession(resortData);
-            if (vipCatalog != null) vipService = new VIPService(resortData, vipCatalog);
+            if (vipCatalog != null) vipService = new VIPService(resortData, vipCatalog, vipMaterialCoinCost,
+                vipQualityBoostEnergyCost, vipQualityBoostPoints, vipSpeedUpEnergyCost);
             session.PhaseChanged += HandlePhaseChanged;
             StartedFromSave = save != null;
             if (save != null)
@@ -595,6 +608,16 @@ public sealed class GameController : MonoBehaviour
 
     private void Update()
     {
+        // VIP is optional and never controls the normal wave phase. Pause VIP
+        // simulation with the game, including wave results and the paused overlay.
+        if (IsVIPAvailable &&
+            (Phase == ResortPhase.AWAITING_WAVE || Phase == ResortPhase.WAVE_ACTIVE) &&
+            vipService.HasRunningRequests && vipService.TickRequests(Time.deltaTime))
+        {
+            RequestSave("VIP request completed");
+            RefreshVIPRequests(true);
+        }
+
         // Pausing stops both arrivals and service without changing Unity's global time scale.
         if (Phase != ResortPhase.WAVE_ACTIVE || waveSimulation == null) return;
         waveSimulation.Tick(Time.deltaTime);
@@ -906,12 +929,15 @@ public sealed class GameController : MonoBehaviour
         Data.resortValue += gain;
         Debug.Log($"Hired Worker {workerId} for {cost} Coins at {target}.", this);
         RequestSave("Worker hired");
+        RefreshVIPRequests(true);
         return true;
     }
 
 
     // --- VIP offers and accepted requests ---
     public event Action VIPChanged;
+    // SCRUM-15 can subscribe to update reputation-gated content after a claim.
+    public event Action<int> ReputationChanged;
     public bool IsVIPAvailable => IsInitialized && vipService != null;
 
     public int ClaimedWaveCount => IsInitialized
@@ -958,7 +984,7 @@ public sealed class GameController : MonoBehaviour
     public VIPRequestReadiness GetVIPRequestReadiness(string requestId) =>
         IsVIPAvailable ? vipService.GetReadiness(requestId, hasSpa: false) : null;
 
-    // Future VIP execution calls this after its state transitions.
+    // Refresh after resource changes or VIP state transitions.
     // forceNotify also covers display changes that do not alter READY/MISSING.
     public void RefreshVIPRequests(bool forceNotify = false)
     {
@@ -966,6 +992,104 @@ public sealed class GameController : MonoBehaviour
         bool changed = vipService.RefreshRequests();
         if (changed) RequestSave("VIP request states updated");
         if (changed || forceNotify) VIPChanged?.Invoke();
+    }
+
+    public int VIPQualityBoostEnergyCost => vipService != null
+        ? vipService.QualityBoostEnergyCost : Math.Max(1, vipQualityBoostEnergyCost);
+    public int VIPSpeedUpEnergyCost => vipService != null
+        ? vipService.SpeedUpEnergyCost : Math.Max(1, vipSpeedUpEnergyCost);
+
+    public bool IsVIPVisitFinalized(string guestId) =>
+        IsVIPAvailable && vipService.IsVisitFinalized(guestId);
+    public bool AreVIPRewardsClaimed(string guestId) =>
+        IsVIPAvailable && vipService.AreVisitRewardsClaimed(guestId);
+    public bool CanFinalizeVIPVisit(string guestId) =>
+        IsVIPAvailable && vipService.CanFinalizeVisit(guestId);
+    public VIPVisitResult GetVIPVisitResult(string guestId) =>
+        IsVIPAvailable ? vipService.GetVisitResult(guestId) : null;
+
+    private bool CanManageVIPVisit => IsVIPAvailable && EnsureReady() &&
+        (Phase == ResortPhase.AWAITING_WAVE || Phase == ResortPhase.WAVE_ACTIVE);
+
+    public bool TryFinalizeVIPVisit(string guestId, out string error)
+    {
+        if (!CanManageVIPVisit)
+        {
+            error = "VIP visits are unavailable.";
+            return false;
+        }
+        if (!vipService.TryFinalizeVisit(guestId, out error)) return false;
+        RequestSave("VIP visit finalized");
+        RefreshVIPRequests(true);
+        return true;
+    }
+
+    public bool TryClaimVIPRewards(string guestId, out string error)
+    {
+        if (!CanManageVIPVisit)
+        {
+            error = "VIP rewards are unavailable.";
+            return false;
+        }
+        int previousReputation = Data.reputation;
+        if (!vipService.TryClaimVisitRewards(guestId, maxEnergy, out error)) return false;
+        RequestSave("VIP rewards claimed");
+        if (Data.reputation != previousReputation) ReputationChanged?.Invoke(Data.reputation);
+        RefreshVIPRequests(true);
+        return true;
+    }
+
+    public bool TryStartVIPRequest(string requestId, out string error) =>
+        TryStartVIPRequest(requestId, useEnergy: false, out error);
+
+    public bool TryStartVIPRequest(string requestId, bool useEnergy, out string error)
+    {
+        if (!IsVIPAvailable || !EnsureReady() ||
+            (Phase != ResortPhase.AWAITING_WAVE && Phase != ResortPhase.WAVE_ACTIVE))
+        {
+            error = "VIP services are unavailable.";
+            return false;
+        }
+        // Connect Spa ownership here and in GetVIPRequestReadiness when implemented.
+        if (!vipService.TryStartRequest(requestId, vipRequestDurationSeconds, hasSpa: false, useEnergy, out error))
+            return false;
+
+        RequestSave("VIP request started");
+        RefreshVIPRequests(true);
+        return true;
+    }
+
+    public string GetVIPSpeedUpBlockReason(string requestId) =>
+        !IsVIPAvailable || (Phase != ResortPhase.AWAITING_WAVE && Phase != ResortPhase.WAVE_ACTIVE)
+            ? "VIP services are unavailable." : vipService.GetSpeedUpBlockReason(requestId);
+
+    public bool TrySpeedUpVIPRequest(string requestId, out string error)
+    {
+        if (!IsVIPAvailable || !EnsureReady() ||
+            (Phase != ResortPhase.AWAITING_WAVE && Phase != ResortPhase.WAVE_ACTIVE))
+        {
+            error = "VIP services are unavailable.";
+            return false;
+        }
+        if (!vipService.TrySpeedUpRequest(requestId, out error)) return false;
+        RequestSave("VIP request sped up");
+        RefreshVIPRequests(true);
+        return true;
+    }
+
+    public bool TryFixVIPMaterials(string requestId, out string error)
+    {
+        if (!IsVIPAvailable || !EnsureReady() ||
+            (Phase != ResortPhase.AWAITING_WAVE && Phase != ResortPhase.WAVE_ACTIVE))
+        {
+            error = "VIP preparation is unavailable.";
+            return false;
+        }
+        if (!vipService.TryFixMaterials(requestId, out error)) return false;
+
+        RequestSave("VIP Materials purchased");
+        RefreshVIPRequests(true);
+        return true;
     }
 
     public bool TryAcceptVIPOffer(string guestId, out string error) =>
