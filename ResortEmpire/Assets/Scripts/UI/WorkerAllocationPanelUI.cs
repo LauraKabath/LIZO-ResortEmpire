@@ -117,17 +117,34 @@ public sealed class WorkerAllocationPanelUI : MonoBehaviour
         }
 
         // Preselect the building the panel was opened from:
-        // as the source if it has a worker, otherwise as the target.
+        // as the target while it has a free slot, otherwise as the source.
         preferredSource = null;
         preferredTarget = null;
-        if (building.assignedWorkerId != -1) preferredSource = Endpoint.OfBuilding(type);
-        else preferredTarget = Endpoint.OfBuilding(type);
+        ConnectRoster();
+        if (roster != null && roster.GetFreeSlots(type) > 0)
+        {
+            preferredTarget = Endpoint.OfBuilding(type);
+            preferredSource = FindSourceFor(type);
+        }
+        else
+        {
+            preferredSource = Endpoint.OfBuilding(type);
+        }
 
         hasSelection = true;
         panelRoot.SetActive(true);
         if (feedbackLabel != null) feedbackLabel.text = string.Empty;
-        ConnectRoster();
         Refresh();
+    }
+
+    // Where a Worker for `target` can come from: a free Worker, then another occupied building.
+    // A half-full building is a source too, but it cannot send a Worker to itself.
+    private Endpoint? FindSourceFor(BuildingType target)
+    {
+        if (roster.GetAvailableWorkers().Count > 0) return Endpoint.Pool;
+        foreach (BuildingType type in Enum.GetValues(typeof(BuildingType)))
+            if (type != target && roster.GetOccupiedSlots(type) > 0) return Endpoint.OfBuilding(type);
+        return null;
     }
 
     // ---------- Current selection ----------
@@ -182,7 +199,7 @@ public sealed class WorkerAllocationPanelUI : MonoBehaviour
         foreach (BuildingType type in Enum.GetValues(typeof(BuildingType)))
         {
             BuildingData building = gameController.Data.GetBuilding(type);
-            if (building != null && building.owned && building.assignedWorkerId != -1)
+            if (building != null && building.owned && building.IsOccupied)
                 sourceOptions.Add(Endpoint.OfBuilding(type));
         }
     }
@@ -275,7 +292,7 @@ public sealed class WorkerAllocationPanelUI : MonoBehaviour
         }
         else
         {
-            workerId = gameController.Data.GetBuilding(source.Building).assignedWorkerId;
+            workerId = gameController.Data.GetBuilding(source.Building).LastWorkerId;
         }
 
         // Names are taken before the move, because the roster change refreshes the UI.

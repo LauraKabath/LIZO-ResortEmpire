@@ -289,6 +289,7 @@ public sealed class VIPPanelUI : MonoBehaviour
     }
 
     public void Close() => modal.SetActive(false);
+    public bool IsOpen => modal != null && modal.activeSelf;
 
     private void SelectTab(bool requests)
     {

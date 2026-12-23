@@ -91,8 +91,8 @@ public sealed class BuildingPurchasePopup : MonoBehaviour
         SetDetail(title, Definition.DisplayName);
         SetDetail(needText, $"Serves: {need}");
         SetDetail(guestSlotsText, $"{Definition.GetCapacity(Level)} guest slots");
-        SetDetail(workerSlotsText, $"{Definition.GetWorkerSlots(Level)} Worker slot");
-        SetDetail(requirementText, $"Available after Wave {Definition.RequiredCompletedWave}");
+        SetDetail(workerSlotsText, "Includes: 1 Worker"); // The bundled Worker, see TryPurchaseBuilding().
+        SetDetail(requirementText, string.Empty); // SCRUM-170: unlock conditions
         SetDetail(balanceText, $"You have: {AvailableCoins:N0}");
         SetDetail(feedback, blockReason ?? string.Empty);
         

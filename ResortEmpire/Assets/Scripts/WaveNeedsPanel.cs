@@ -197,10 +197,13 @@ public sealed class WaveNeedsPanel : MonoBehaviour
     private void HandleLoadChanged(ServiceLoad load)
     {
         if (load.State != ServiceLoadState.BOTTLENECK) return;
-        ShowAlert(GetLabel(load.Need), load.Cause);
+        ShowAlert(GetLabel(load.Need), load.Cause, HasFreeWorkerSlot(load.Building));
     }
 
-    private void ShowAlert(string label, BottleneckCause cause)
+    private bool HasFreeWorkerSlot(BuildingType building) =>
+        game != null && game.Workers != null && game.Workers.GetFreeSlots(building) > 0;
+
+    private void ShowAlert(string label, BottleneckCause cause, bool hasFreeWorkerSlot)
     {
         if (alertRoot == null || alertText == null) return;
 
@@ -208,8 +211,10 @@ public sealed class WaveNeedsPanel : MonoBehaviour
         {
             BottleneckCause.MISSING_WORKER =>
                 $"{label}: no Worker assigned. Assign a Worker to the building's slot.",
+            BottleneckCause.INSUFFICIENT_CAPACITY when hasFreeWorkerSlot =>
+                $"{label}: not enough Workers to keep up. Add another Worker to the building.",
             BottleneckCause.INSUFFICIENT_CAPACITY =>
-                $"{label}: building capacity is too low even with a Worker. Upgrade the building.",
+                $"{label}: building capacity is too low even when fully staffed. Upgrade the building.",
             _ => $"{label}: guests are waiting too long."
         };
         alertRoot.SetActive(true);

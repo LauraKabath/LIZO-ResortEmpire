@@ -19,8 +19,8 @@ public sealed class BuildingPurchaseSmokeTest : MonoBehaviour
             definitions = Resources.LoadAll<BuildingDefinition>("Buildings")
                 .ToDictionary(definition => definition.Type);
 
-            CheckUnlocking(BuildingType.Pool, NeedType.Relax, requiredWave: 3, price: 1200);
-            CheckUnlocking(BuildingType.Bungalows, NeedType.OceanView, requiredWave: 6, price: 2500);
+            CheckUnlocking(BuildingType.Pool, NeedType.Relax, requiredReputation: 30, price: 1200);
+            CheckUnlocking(BuildingType.Bungalows, NeedType.OceanView, requiredReputation: 66, price: 2500);
             CheckPurchasePhases(BuildingType.Pool);
             CheckPurchasePhases(BuildingType.Bungalows);
             CheckRepeatPurchase(BuildingType.Pool);
@@ -36,18 +36,24 @@ public sealed class BuildingPurchaseSmokeTest : MonoBehaviour
         Debug.Log($"[SCRUM-67] FINAL: {passed} PASSED, {failed} FAILED", this);
     }
 
-    private void CheckUnlocking(BuildingType type, NeedType need, int requiredWave, int price)
+    private void CheckUnlocking(BuildingType type, NeedType need, int requiredReputation, int price)
     {
         var run = new Scenario(definitions, type);
-        Check($"{type}: configured unlock wave, need, and price",
-            run.Definition.RequiredCompletedWave == requiredWave && run.Definition.ServicedNeed == need &&
+        var milestones = Resources.Load<ReputationMilestones>("ReputationMilestones");
+        Check($"{type}: configured Reputation, need, and price",
+            milestones.TryGetRequiredReputation(type, out int configured) && configured == requiredReputation &&
+            run.Definition.ServicedNeed == need &&
             run.Price == price, run);
         CheckRejected($"{type}: a locked plot cannot be bought", run);
 
-        // Set the unlocked state on the fixture, as wave completion would.
-        run.Plot.availableToPurchase = true;
+        run.Resort.reputation = requiredReputation - 1;
+        run.Session.UnlockBuildingsByReputation(milestones);
+        Check($"{type}: one Reputation short keeps the plot locked", !run.Plot.availableToPurchase &&
+            run.Session.GetPurchaseState(run.Definition) == BuildingPurchaseState.Locked, run);
+        run.Resort.reputation = requiredReputation;
+        run.Session.UnlockBuildingsByReputation(milestones);
         Check($"{type}: an unlocked plot can be bought and remains unowned until purchase",
-            run.Session.GetPurchaseBlockReason(run.Definition, run.Roster) == null &&
+            run.Session.GetPurchaseBlockReason(run.Definition) == null &&
             !run.Plot.owned && run.Plot.assignedWorkerId == -1 &&
             run.Roster.GetTotalSlots(type) == 0 && run.Roster.Workers.Count == 2 &&
             run.Resort.coins == run.Price, run);
@@ -68,7 +74,7 @@ public sealed class BuildingPurchaseSmokeTest : MonoBehaviour
             run.Resort.phase = phase;
             if (phase == ResortPhase.AWAITING_WAVE || phase == ResortPhase.UPGRADE)
             {
-                bool eligible = run.Session.GetPurchaseBlockReason(run.Definition, run.Roster) == null;
+                bool eligible = run.Session.GetPurchaseBlockReason(run.Definition) == null;
                 bool purchased = run.Session.TryPurchaseBuilding(run.Definition, run.Roster, out string error);
                 Check($"{type}: purchase is allowed during {phase}",
                     eligible && purchased && error == null && run.Plot.owned &&
@@ -117,16 +123,21 @@ public sealed class BuildingPurchaseSmokeTest : MonoBehaviour
 
     private void CheckWorkerCap()
     {
-        // Four owned slots at 20% cannot support the bundled Worker.
+        // Four owned slots at 20% allow no Workers at all, yet the Pool still brings its own.
         var run = new Scenario(definitions, BuildingType.Pool, capPercent: 20);
         run.Plot.availableToPurchase = true;
-        CheckRejected("The projected Worker cap blocks an otherwise eligible Pool purchase", run);
+        int workersBefore = run.Roster.Workers.Count;
+        bool eligible = run.Session.GetPurchaseBlockReason(run.Definition) == null;
+        bool purchased = run.Session.TryPurchaseBuilding(run.Definition, run.Roster, out string error);
+        Check("The Worker cap never blocks an otherwise eligible Pool purchase",
+            eligible && purchased && error == null && run.Plot.owned && run.Plot.IsOccupied &&
+            run.Roster.Workers.Count == workersBefore + 1 && run.Roster.Workers.Count > run.Roster.WorkerCap, run);
     }
 
     private void CheckRejected(string name, Scenario run)
     {
         string before = JsonUtility.ToJson(run.Resort);
-        string reason = run.Session.GetPurchaseBlockReason(run.Definition, run.Roster);
+        string reason = run.Session.GetPurchaseBlockReason(run.Definition);
         bool purchased = run.Session.TryPurchaseBuilding(run.Definition, run.Roster, out string error);
         Check(name, !string.IsNullOrEmpty(reason) && !purchased && error == reason &&
             JsonUtility.ToJson(run.Resort) == before, run);

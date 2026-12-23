@@ -32,7 +32,10 @@ public sealed class BuildingUpgradePanelUI : MonoBehaviour
     [SerializeField] private Image buildingImage;
     [SerializeField] private TMP_Text nextLevelText;
     [SerializeField] private TMP_Text capacityText;
+    [SerializeField] private TMP_Text workerSlotsText;
+    [SerializeField] private TMP_Text qualityText;
     [SerializeField] private TMP_Text costText;
+    [SerializeField] private TMP_Text missingResourcesText;
     [SerializeField] private TMP_Text resortValueGainText;
 
     [Header("Buttons")]
@@ -41,9 +44,6 @@ public sealed class BuildingUpgradePanelUI : MonoBehaviour
 
     [Header("Building visuals")]
     [SerializeField] private BuildingVisual[] buildingVisuals;
-
-    [Header("Settings")]
-    [SerializeField, Min(1)] private int maxLevel = 3;
 
     private BuildingType selectedBuilding;
     private bool hasSelection;
@@ -157,7 +157,7 @@ public sealed class BuildingUpgradePanelUI : MonoBehaviour
         int currentCapacity =
             definition.GetCapacity(currentLevel);
 
-        bool isMaxLevel = currentLevel >= maxLevel;
+        bool isMaxLevel = currentLevel >= definition.MaxLevel;
 
         // Header
         if (buildingNameText != null)
@@ -178,8 +178,13 @@ public sealed class BuildingUpgradePanelUI : MonoBehaviour
                 capacityText.text =
                     $"Capacity: {currentCapacity}";
 
+            ShowOptionalText(workerSlotsText, FormatWorkerSlots(definition, currentLevel, currentLevel));
+            ShowOptionalText(qualityText, FormatQuality(definition, currentLevel, currentLevel));
+
             if (costText != null)
                 costText.text = "Fully upgraded";
+
+            ShowOptionalText(missingResourcesText, "");
 
             if (upgradeButton != null)
                 upgradeButton.interactable = false;
@@ -193,6 +198,7 @@ public sealed class BuildingUpgradePanelUI : MonoBehaviour
         int nextLevel = currentLevel + 1;
         int nextCapacity = definition.GetCapacity(nextLevel);
         int upgradeCost = definition.GetCostCoins(nextLevel);
+        int materialsCost = definition.GetCostMaterials(nextLevel);
         int resortValueGain =
             gameController.GetResortValueGainForInvestment(upgradeCost);
 
@@ -211,24 +217,91 @@ public sealed class BuildingUpgradePanelUI : MonoBehaviour
                 $"Upgrade to Level {nextLevel}";
 
         if (capacityText != null)
-            capacityText.text =
-                $"Capacity: {currentCapacity} \u2192 {nextCapacity}";
+            capacityText.text = FormatCapacity(currentCapacity, nextCapacity);
+
+        ShowOptionalText(workerSlotsText, FormatWorkerSlots(definition, currentLevel, nextLevel));
+        ShowOptionalText(qualityText, FormatQuality(definition, currentLevel, nextLevel));
 
         if (costText != null)
-            costText.text =
-                $"{upgradeCost:N0} Coins";
+            costText.text = FormatPrice(upgradeCost, materialsCost);
 
-        // The actual validation is also performed
-        // by GameController.TryUpgradeBuilding().
-        bool canAfford =
-            gameController.Data.coins >= upgradeCost;
+        ShowOptionalText(missingResourcesText, FormatMissing(
+            upgradeCost - gameController.Data.coins,
+            gameController.GetMissingMaterials(materialsCost)));
 
+        // The same check GameController.TryUpgradeBuilding() makes: phase, Coins and Materials.
         if (upgradeButton != null)
         {
             upgradeButton.interactable =
-                gameController.CanUpgradeBuildings &&
-                canAfford;
+                gameController.GetBuildingUpgradeBlockReason(selectedBuilding) == null;
         }
+    }
+
+    // --- Texts shared with the Upgrade Suggestion panel ---
+
+    // Hides the row when there is nothing to show, so the layout closes the gap.
+    public static void ShowOptionalText(TMP_Text label, string value)
+    {
+        if (label == null) return;
+        bool visible = !string.IsNullOrEmpty(value);
+        if (visible) label.text = value;
+        label.gameObject.SetActive(visible);
+    }
+
+    // Lv4 adds no seats, so it shows one number instead of "7 to 7".
+    public static string FormatCapacity(int current, int next)
+    {
+        if (current == next)
+            return $"Capacity: {current}";
+        else
+            return $"Capacity: {current} \u2192 {next}";
+    }
+
+    // Empty while neither level has a second Worker slot (Lv1 to Lv3).
+    public static string FormatWorkerSlots(BuildingDefinition definition, int fromLevel, int toLevel)
+    {
+        int from = definition.GetWorkerSlots(fromLevel);
+        int to = definition.GetWorkerSlots(toLevel);
+        if (from <= 1 && to <= 1)
+            return "";
+        else if (from == to)
+            return $"Worker slots: {to}";
+        else
+            return $"Worker slots: {from} \u2192 {to}";
+    }
+
+    public static string FormatPrice(int coins, int materials)
+    {
+        if (materials > 0)
+            return $"{coins:N0} Coins + {materials:N0} Materials";
+        else
+            return $"{coins:N0} Coins";
+    }
+
+    // Empty when nothing is missing.
+    public static string FormatMissing(int coins, int materials)
+    {
+        if (coins > 0 && materials > 0)
+            return $"Missing: {coins:N0} Coins, {materials:N0} Materials";
+        else if (coins > 0)
+            return $"Missing: {coins:N0} Coins";
+        else if (materials > 0)
+            return $"Missing: {materials:N0} Materials";
+        else
+            return "";
+    }
+
+    // Empty while neither level has a quality bonus (Lv1 to Lv3).
+    public static string FormatQuality(BuildingDefinition definition, int fromLevel, int toLevel)
+    {
+        float from = definition.GetQualityBonus(fromLevel);
+        float to = definition.GetQualityBonus(toLevel);
+        if (from <= 0f && to <= 0f)
+            return "";
+        else if (fromLevel == toLevel)
+            return $"Quality: +{to:0.#}%";
+        else
+            return $"Quality: +{from:0.#}% \u2192 +{to:0.#}%";
     }
 
     

@@ -38,8 +38,15 @@ public sealed class TapInputRouter : MonoBehaviour
 
     private void OnApplicationFocus(bool hasFocus)
     {
-        if (!hasFocus)
-            ResetGesture();
+        if (hasFocus) return;
+        ResetGesture();
+
+        // The release of a finger that is down right now may never arrive. Without this, Unity
+        // would keep counting it as a touch.
+        foreach (InputDevice device in InputSystem.devices)
+        {
+            if (device is Touchscreen) InputSystem.ResetDevice(device);
+        }
     }
 
     private void Awake()
@@ -53,36 +60,55 @@ public sealed class TapInputRouter : MonoBehaviour
         if (worldCamera == null)
             return;
 
-        var touches = Touch.activeTouches;
-        if (touches.Count > 0)
+        // Only a new press and the finger being followed matter. Any other finger that is already down
+        // is ignored: a touch whose release got lost stays in this list and must not block input.
+        Touch pressed = default;
+        Touch followed = default;
+        int pressedCount = 0;
+        bool hasFollowed = false;
+        foreach (Touch touch in Touch.activeTouches)
         {
-            if (!trackingTouch)
-                ResetGesture();
-
-            // Cancel multi-finger gestures until a fresh press, avoiding camera jumps.
-            if (touches.Count != 1)
-            {
-                ResetGesture();
-                return;
-            }
-
-            Touch touch = touches[0];
             if (touch.phase == UnityEngine.InputSystem.TouchPhase.Began)
             {
-                BeginGesture(touch.screenPosition);
-                trackingTouch = true;
-                activeTouchId = touch.touchId;
+                pressed = touch;
+                pressedCount++;
+            }
+            else if (trackingTouch && touch.touchId == activeTouchId)
+            {
+                // The Device Simulator reuses one ID, so a stuck touch can share it. It never moves
+                // or ends, so the touch that does is the real one.
+                if (!hasFollowed || touch.phase != UnityEngine.InputSystem.TouchPhase.Stationary)
+                    followed = touch;
+                hasFollowed = true;
+            }
+        }
+
+        if (pressedCount > 0)
+        {
+            // A second finger cancels the gesture until a fresh press, avoiding camera jumps.
+            if (pressedCount > 1 || hasFollowed)
+            {
+                ResetGesture();
+                return;
             }
 
-            if (!trackingTouch || touch.touchId != activeTouchId || !isTracking)
-                return;
+            BeginGesture(pressed.screenPosition);
+            trackingTouch = true;
+            activeTouchId = pressed.touchId;
+            return;
+        }
 
-            if (touch.phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+        if (hasFollowed)
+        {
+            // The press started on UI: the finger stays ignored until it is lifted.
+            if (!isTracking) return;
+
+            if (followed.phase == UnityEngine.InputSystem.TouchPhase.Canceled)
                 ResetGesture();
-            else if (touch.phase == UnityEngine.InputSystem.TouchPhase.Ended)
-                EndGesture(touch.screenPosition);
+            else if (followed.phase == UnityEngine.InputSystem.TouchPhase.Ended)
+                EndGesture(followed.screenPosition);
             else
-                MoveGesture(touch.screenPosition);
+                MoveGesture(followed.screenPosition);
 
             // Touch takes priority over mouse input, including simulated touches.
             return;

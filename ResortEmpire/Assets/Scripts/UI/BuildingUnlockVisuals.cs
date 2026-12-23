@@ -99,6 +99,7 @@ public sealed class BuildingUnlockVisuals : MonoBehaviour
     private void OnEnable()
     {
         gameController.PhaseChanged += OnPhaseChanged;
+        gameController.BuildingsUnlocked += Refresh; // A VIP reward can unlock without a phase change.
         if (purchasePopup != null) purchasePopup.Purchased += OnPurchased;
         Refresh();
     }
@@ -106,6 +107,7 @@ public sealed class BuildingUnlockVisuals : MonoBehaviour
     private void OnDisable()
     {
         gameController.PhaseChanged -= OnPhaseChanged;
+        gameController.BuildingsUnlocked -= Refresh;
         if (purchasePopup != null) purchasePopup.Purchased -= OnPurchased;
     }
 

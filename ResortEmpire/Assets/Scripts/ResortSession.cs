@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 // Owns game phase rules independently of Unity scene objects.
 public sealed class ResortSession
@@ -26,7 +27,36 @@ public sealed class ResortSession
         Data = data ?? throw new ArgumentNullException(nameof(data));
     }
 
-    internal string GetPurchaseBlockReason(BuildingDefinition definition, WorkerRoster roster)
+    // What the player can do with the building's plot, whatever the game phase is.
+    internal BuildingPurchaseState GetPurchaseState(BuildingDefinition definition)
+    {
+        BuildingData building = Data.GetBuilding(definition.Type);
+        if (building != null && building.owned) return BuildingPurchaseState.Owned;
+        if (building == null || !building.availableToPurchase) return BuildingPurchaseState.Locked;
+        return Data.coins >= definition.GetCostCoins(PurchaseLevel)
+            ? BuildingPurchaseState.Available
+            : BuildingPurchaseState.NotAffordable;
+    }
+
+    // Makes every building whose Reputation milestone is reached available to buy.
+    // An unlock is never taken back, so older saves keep what they already had.
+    internal bool UnlockBuildingsByReputation(ReputationMilestones milestones)
+    {
+        bool anyUnlocked = false;
+        foreach (BuildingData building in Data.buildings)
+        {
+            if (building.owned || building.availableToPurchase) continue;
+            if (milestones == null || !milestones.TryGetRequiredReputation(building.type, out int required)) continue;
+            if (Data.reputation < required) continue;
+            building.availableToPurchase = true;
+            anyUnlocked = true;
+        }
+        return anyUnlocked;
+    }
+
+    // The Worker cap is not checked: it limits hiring, never buying a building. The bundled Worker
+    // may push the count over the cap, but it brings its own slot, so one slot always stays empty.
+    internal string GetPurchaseBlockReason(BuildingDefinition definition)
     {
         BuildingData building = Data.GetBuilding(definition.Type);
         if (building == null || !building.availableToPurchase || building.owned)
@@ -35,15 +65,12 @@ public sealed class ResortSession
         int price = definition.GetCostCoins(PurchaseLevel);
         if (price < 0) return "This building has an invalid price.";
         if (Data.coins < price) return "Not enough Coins.";
-        int addedSlots = definition.GetWorkerSlots(PurchaseLevel);
-        if (roster.Workers.Count >= roster.GetCapWithAdditionalSlots(addedSlots))
-            return "The bundled Worker would exceed the cap.";
         return null;
     }
 
     internal bool TryPurchaseBuilding(BuildingDefinition definition, WorkerRoster roster, out string error)
     {
-        error = GetPurchaseBlockReason(definition, roster);
+        error = GetPurchaseBlockReason(definition);
         if (error != null) return false;
 
         BuildingData building = Data.GetBuilding(definition.Type);
@@ -57,8 +84,30 @@ public sealed class ResortSession
         building.availableToPurchase = false;
         building.level = PurchaseLevel;
         building.assignedWorkerId = workerId;
+        building.firstWavePending = true;
         roster.NotifyChanged();
         return true;
+    }
+
+    // The next wave, calmer when it is the first one for a building that was just bought.
+    internal WaveDefinition GetUpcomingWave(WaveCatalog catalog, Func<BuildingType, NeedType> servicedNeed)
+    {
+        var newNeeds = new List<NeedType>();
+        var otherNeeds = new List<NeedType>();
+        foreach (BuildingData building in Data.buildings)
+        {
+            if (!building.owned) continue;
+            if (building.firstWavePending) newNeeds.Add(servicedNeed(building.type));
+            else otherNeeds.Add(servicedNeed(building.type));
+        }
+        return catalog.GetWaveWithNewNeeds(Data.nextWaveNumber, newNeeds, otherNeeds);
+    }
+
+    // Call when a wave is finished: from now on every owned building follows Waves.json.
+    internal void MarkFirstWavesFinished()
+    {
+        foreach (BuildingData building in Data.buildings)
+            building.firstWavePending = false;
     }
 
     // Returns null when the selected owned building can be upgraded to the next level.
@@ -139,15 +188,8 @@ public sealed class ResortSession
         checked(Math.Max(0, baseCost) + Math.Max(0, costStep) * Math.Max(0, Data.hiredWorkers));
 
     // A hired Worker can only start on a building with an empty slot.
-    private bool HasFreeSlotForHire(WorkerRoster roster, BuildingType target)
-    {
-        if (roster.GetFreeSlots(target) <= 0) return false;
-
-        // For now a building holds only one Worker, so a semi-occupied building is refused.
-        // Remove this check once a building can hold several Workers.
-        BuildingData building = Data.GetBuilding(target);
-        return building != null && building.assignedWorkerId == -1;
-    }
+    private static bool HasFreeSlotForHire(WorkerRoster roster, BuildingType target) =>
+        roster.GetFreeSlots(target) > 0;
 
     // Checked in this order: phase, cap, free slot, Coins. At the cap no amount of Coins helps.
     internal WorkerHireStatus GetWorkerHireStatus(WorkerRoster roster, BuildingType target,
@@ -191,7 +233,7 @@ public sealed class ResortSession
 
         var worker = new WorkerData(id, default) { isAssigned = false };
         Data.workers.Add(worker);
-        if (!WorkerAllocation.TryAssign(Data, id, target, out error))
+        if (!WorkerAllocation.TryAssign(Data, id, target, roster.GetTotalSlots(target), out error))
         {
             Data.workers.Remove(worker); // undo, so a failed hire leaves nothing behind
             return false;

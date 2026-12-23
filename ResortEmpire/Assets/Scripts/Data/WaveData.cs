@@ -28,6 +28,7 @@ public sealed class WaveNeedData
     public int capacity;
     public double serviceTimeSeconds;
     public double fillRate;
+    public double qualityBonus; // Copied from the building level at wave start.
     public List<NeedUnit> queuedUnits = new List<NeedUnit>();
     public List<NeedUnit> inServiceUnits = new List<NeedUnit>();
     public List<NeedUnit> completedUnits = new List<NeedUnit>();
@@ -54,12 +55,14 @@ public sealed class SuddenRushState
     public bool planned;
     public double startSeconds;
     public double durationSeconds;
-    public int units;
+    public int units; // Grows once the rush hits a building that has Workers.
+    public int unitsWithWorker; // Units for every Worker already there.
 
     // Runtime state.
     public bool started;
-    public bool skipped; // No unstaffed building was available when the rush was due.
+    public bool skipped; // No building had a free Worker slot when the rush was due.
     public BuildingType building;
+    public int workersAtStart; // Workers in the building when the rush hit it.
     public NeedType need;
     public int arrived;
     public SuddenRushChoice choice;
@@ -67,6 +70,9 @@ public sealed class SuddenRushState
     public bool IsArriving => started && arrived < units;
     public bool IsPromptPending => started && choice == SuddenRushChoice.NONE;
     public bool IsStillToStart => planned && !started && !skipped;
+
+    // The free answer to a rush: one more Worker than when it started (0 -> 1, 1 -> 2 or 2 -> 3).
+    public bool HasExtraWorker(BuildingData target) => started && target != null && target.WorkerCount > workersAtStart;
 
     // The units arrive evenly over the rush; the last one lands exactly at its end.
     public double NextArrivalSeconds => startSeconds + durationSeconds * (arrived + 1d) / units;

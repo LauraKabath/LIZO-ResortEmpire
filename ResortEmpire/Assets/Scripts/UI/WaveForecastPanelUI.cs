@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class WaveForecastPanelUI : MonoBehaviour
 {
@@ -19,6 +21,14 @@ public class WaveForecastPanelUI : MonoBehaviour
     [SerializeField] private GameObject expandedPanel;
     [SerializeField] private GameObject collapsedTab;
 
+    [Header("Small Screens")]
+    [Tooltip("The Hire and Manager buttons below the panel. Found automatically when empty.")]
+    [SerializeField] private RectTransform buttonsBelow;
+    [Tooltip("Free space kept between the open forecast and the buttons.")]
+    [SerializeField, Min(0f)] private float gapAboveButtons = 12f;
+    [Tooltip("The forecast never gets smaller than this part of its size, so it stays readable.")]
+    [SerializeField, Range(0.3f, 1f)] private float minScale = 0.6f;
+
     [Header("Forecast Needs")]
     [SerializeField] private Row[] rows;
 
@@ -30,10 +40,16 @@ public class WaveForecastPanelUI : MonoBehaviour
     private bool isExpanded = true;
     private string[] rowLabels;
     private WorkerRoster subscribedRoster;
+    private readonly Vector3[] buttonCorners = new Vector3[4];
 
     private void Awake()
     {
         game = FindFirstObjectByType<GameController>();
+        if (buttonsBelow == null)
+        {
+            var staffButtons = FindFirstObjectByType<HireButtonVisibility>();
+            if (staffButtons != null) buttonsBelow = (RectTransform)staffButtons.transform;
+        }
         CaptureRowLabels();
         SetExpanded(false);
     }
@@ -84,6 +100,31 @@ public class WaveForecastPanelUI : MonoBehaviour
 
         expandedPanel.SetActive(isExpanded);
         collapsedTab.SetActive(!isExpanded);
+
+        // The height is needed right away, otherwise the first frame would show the full size.
+        if (isExpanded) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)transform);
+        FitAboveButtons();
+    }
+
+    // LateUpdate, because the number of needs, the screen and its safe area can all change while open.
+    private void LateUpdate() => FitAboveButtons();
+
+    // Every owned building adds a row, and wide phones are low: shrinks the open forecast just enough
+    // to end above the buttons. The pivot is the top-left corner, so the panel stays where it is.
+    private void FitAboveButtons()
+    {
+        var panel = (RectTransform)transform;
+        float scale = 1f;
+        if (isExpanded && buttonsBelow != null && panel.parent != null && panel.rect.height > 0f)
+        {
+            buttonsBelow.GetWorldCorners(buttonCorners); // 1 = top-left
+            float buttonsTop = panel.parent.InverseTransformPoint(buttonCorners[1]).y;
+            float freeHeight = panel.localPosition.y - buttonsTop - gapAboveButtons;
+            scale = Mathf.Clamp(freeHeight / panel.rect.height, minScale, 1f);
+        }
+
+        if (!Mathf.Approximately(panel.localScale.x, scale))
+            panel.localScale = new Vector3(scale, scale, 1f);
     }
 
     public void ToggleExpanded()
@@ -110,6 +151,24 @@ public class WaveForecastPanelUI : MonoBehaviour
         return false;
     }
 
+    // A building's first wave is calmer than the forecast shown before the purchase, so the panel
+    // says why: ": Pool opening!" after the wave number and NEW next to the new need.
+    private const string NewTag = " <size=65%><color=#1F8A2E><b>NEW</b></color></size>";
+
+    private bool IsNewNeed(NeedType need) => game.Data.buildings.Exists(building =>
+        building.owned && building.firstWavePending &&
+        game.GetBuildingDefinition(building.type).ServicedNeed == need);
+
+    private string GetOpeningText()
+    {
+        List<BuildingData> opening = game.Data.buildings.FindAll(building => building.owned && building.firstWavePending);
+        if (opening.Count == 0) return string.Empty;
+        string what = opening.Count == 1
+            ? game.GetBuildingDefinition(opening[0].type).DisplayName
+            : $"{opening.Count} buildings";
+        return $": <size=80%>{what} opening!</size>";
+    }
+
     // Updates the visibility of forecast needs
     // based on currently owned buildings.
     public void RefreshNeeds()
@@ -131,7 +190,7 @@ public class WaveForecastPanelUI : MonoBehaviour
 
         EnsureRosterSubscribed();
 
-        WaveDefinition wave = game.GetWaveDefinition(game.Data.nextWaveNumber);
+        WaveDefinition wave = game.GetUpcomingWave();
         if (wave == null)
         {
             // No upcoming wave is configured: hide the panel instead of showing empty values.
@@ -140,7 +199,7 @@ public class WaveForecastPanelUI : MonoBehaviour
         }
 
         if (waveNumberText != null)
-            waveNumberText.text = $"Wave {wave.waveNumber}";
+            waveNumberText.text = $"Wave {wave.waveNumber}{GetOpeningText()}";
 
         for (int index = 0; index < rows.Length; index++)
         {
@@ -158,7 +217,7 @@ public class WaveForecastPanelUI : MonoBehaviour
             row.root.SetActive(visible);
 
             if (visible && row.valueText != null)
-                row.valueText.text = $"{rowLabels[index]} x{demand}";
+                row.valueText.text = $"{rowLabels[index]} x{demand}{(IsNewNeed(row.need) ? NewTag : string.Empty)}";
         }
     }
 

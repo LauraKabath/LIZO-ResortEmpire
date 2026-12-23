@@ -40,14 +40,14 @@ public sealed class SuddenRushWarning : MonoBehaviour
         OnRushIncoming(wave, rush, (float)System.Math.Max(0d, secondsLeft), hasTarget, likelyBuilding);
     }
 
-    // Placeholder for the "rush is coming" feedback. likelyBuilding is the currently unstaffed
-    // building; it can still change if the player moves a Worker before the rush starts.
+    // Placeholder for the "rush is coming" feedback. likelyBuilding is the building the
+    // rush would hit now; it can still change if the player moves a Worker before the rush starts.
     private void OnRushIncoming(WaveData wave, SuddenRushState rush, float secondsLeft,
                                 bool hasTarget, BuildingType likelyBuilding)
     {
         string where = hasTarget ? $", most likely at {likelyBuilding}" : string.Empty;
         Debug.Log($"[Sudden Rush] Incoming in {secondsLeft:F1}s on wave {wave.waveNumber}{where} " +
-                  $"(+{rush.units} guests over {rush.durationSeconds:F0}s).", this);
+                  $"(+{rush.units} guests over {rush.durationSeconds:F0}s, or +{rush.unitsWithWorker} for every Worker already there).", this);
 
         onRushIncoming?.Invoke();
     }

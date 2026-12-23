@@ -58,8 +58,21 @@ public sealed class BuildingLevelVisuals : MonoBehaviour
             1 => level1Sprite,
             2 => level2Sprite,
             3 => level3Sprite,
-            _ => null
+            _ => GetSpriteFromDefinition(level)
         };
+    }
+
+    // Lv4 and Lv5 sprites are assigned in the building's asset in Resources/Buildings.
+    private Sprite GetSpriteFromDefinition(int level)
+    {
+        if (gameController == null || !gameController.IsInitialized || tapTarget == null)
+            return null;
+
+        BuildingDefinition definition = gameController.GetBuildingDefinition(tapTarget.Type);
+        if (definition == null || level < 1 || level > definition.MaxLevel)
+            return null;
+
+        return definition.GetSprite(level);
     }
 
 

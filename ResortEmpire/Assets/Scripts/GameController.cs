@@ -97,6 +97,7 @@ public sealed class GameController : MonoBehaviour
     private ResortSession session;
     private WaveCatalog waveCatalog;
     private VIPCatalog vipCatalog;
+    private ReputationMilestones reputationMilestones;
     private VIPService vipService;
     private WaveSimulation waveSimulation;
     private bool upgradeSuggestionOpen;
@@ -217,7 +218,7 @@ public sealed class GameController : MonoBehaviour
     public event Action<SuddenRushState> SuddenRushStarted;
     public event Action<SuddenRushState> SuddenRushAnswered;
 
-    // Which building the coming rush would hit right now (the unstaffed one). Only a prediction
+    // Which building the coming rush would hit right now (the one with the fewest Workers). Only a prediction
     // until the rush starts, because the player can still move Workers.
     public bool TryGetLikelySuddenRushBuilding(out BuildingType building)
     {
@@ -257,13 +258,12 @@ public sealed class GameController : MonoBehaviour
         return true;
     }
 
-    // "Move Worker here" only opens the Worker panel; the prompt is answered once a Worker
-    // actually stands on the rushed building, however it got there.
+    // "Move Worker here" only opens the Worker panel; the prompt is answered once the rushed
+    // building actually gets another Worker, however it got there.
     private void CheckSuddenRushStaffed()
     {
         if (!CanAnswerSuddenRush) return;
-        BuildingData building = Data.GetBuilding(SuddenRush.building);
-        if (building != null && building.assignedWorkerId != -1)
+        if (SuddenRush.HasExtraWorker(Data.GetBuilding(SuddenRush.building)))
             AnswerSuddenRush(SuddenRushChoice.MOVE_WORKER);
     }
 
@@ -288,7 +288,7 @@ public sealed class GameController : MonoBehaviour
     private void HandleSuddenRushSkipped(SuddenRushState rush)
     {
         Debug.LogWarning($"[Sudden Rush] Wave {activeWaveData.waveNumber}: skipped, " +
-                         "every building serving this wave has a Worker.", this);
+                         "every building serving this wave has all Worker slots filled.", this);
     }
 
     // ---------- Saving and loading ----------
@@ -567,6 +567,7 @@ public sealed class GameController : MonoBehaviour
                 throw new InvalidOperationException("Configure reward settings in Waves.json.");
 
             LoadVIPCatalog();
+            LoadReputationMilestones();
 
             // Continue the save, or start a new game (which then replaces the save).
             GameSaveData save = ChooseStartingSave();
@@ -590,6 +591,9 @@ public sealed class GameController : MonoBehaviour
             StartedFromSave = save != null;
             if (save != null)
                 RestoreSavedState(save, restoredWave, restoredLoads);
+            // Before the first phase event, so every panel starts from the right state.
+            session.UnlockBuildingsByReputation(reputationMilestones);
+            ReputationBeforeLastGain = resortData.reputation;
 
             SpawnPausedOverlay();
             HandlePhaseChanged(session.Phase);
@@ -631,7 +635,7 @@ public sealed class GameController : MonoBehaviour
         // Keep the completed result even if a phase listener immediately prepares the next wave.
         WaveData completedWave = activeWaveData;
         session.TryResolveWave();
-        UpdateBuildingPurchaseAvailability(completedWave.waveNumber);
+        session.MarkFirstWavesFinished();
         CalculateWaveResults(completedWave);
         rewardClaimed = false;
         Debug.Log(
@@ -672,7 +676,8 @@ public sealed class GameController : MonoBehaviour
             baseReward.Coins,
             baseReward.Energy,
             valueGain,
-            baseReward.Materials);
+            baseReward.Materials,
+            baseReward.Reputation);
     }
 
     public int GetResortValueGainForInvestment(int costCoins)
@@ -717,12 +722,49 @@ public sealed class GameController : MonoBehaviour
 
     public BuildingDefinition GetBuildingDefinition(BuildingType type) => definitions[type];
     public WaveDefinition GetWaveDefinition(int waveNumber) => waveCatalog?.GetWave(waveNumber);
+
+    // The wave Start Wave launches next, exactly as it will be played. Null when none is configured.
+    public WaveDefinition GetUpcomingWave() => IsInitialized
+        ? session.GetUpcomingWave(waveCatalog, type => GetBuildingDefinition(type).ServicedNeed)
+        : null;
+
     public WaveRewardSettings RewardSettings => waveCatalog?.rewards;
 
     public string GetBuildingPurchaseBlockReason(BuildingType type) =>
         IsInitialized && definitions.TryGetValue(type, out BuildingDefinition definition)
-            ? session.GetPurchaseBlockReason(definition, Workers)
+            ? session.GetPurchaseBlockReason(definition)
             : "This building is unavailable.";
+
+    // ---------- Reputation ----------
+    // The line of milestones is Resources/ReputationMilestones. It is also what unlocks buildings.
+    public ReputationMilestones Milestones => reputationMilestones;
+
+    // Reputation before the last reward; the unlock animation fills the line from here.
+    public int ReputationBeforeLastGain { get; private set; }
+
+    // Raised when new Reputation makes at least one building available to buy.
+    public event Action BuildingsUnlocked;
+
+    public BuildingPurchaseState GetBuildingPurchaseState(BuildingType type) =>
+        IsInitialized && definitions.TryGetValue(type, out BuildingDefinition definition)
+            ? session.GetPurchaseState(definition)
+            : BuildingPurchaseState.Locked;
+
+    private void LoadReputationMilestones()
+    {
+        reputationMilestones = Resources.Load<ReputationMilestones>("ReputationMilestones");
+        if (reputationMilestones == null)
+            Debug.LogError("Resources/ReputationMilestones is missing: Reputation cannot unlock any building.", this);
+    }
+
+    private void HandleReputationGained(int previousReputation)
+    {
+        if (Data.reputation == previousReputation) return;
+        ReputationBeforeLastGain = previousReputation;
+        ReputationChanged?.Invoke(Data.reputation);
+        if (session.UnlockBuildingsByReputation(reputationMilestones))
+            BuildingsUnlocked?.Invoke();
+    }
 
     public bool TryPurchaseBuilding(BuildingType type, out string error)
     {
@@ -936,7 +978,7 @@ public sealed class GameController : MonoBehaviour
 
     // --- VIP offers and accepted requests ---
     public event Action VIPChanged;
-    // SCRUM-15 can subscribe to update reputation-gated content after a claim.
+    // Raised after a wave or VIP claim that added Reputation.
     public event Action<int> ReputationChanged;
     public bool IsVIPAvailable => IsInitialized && vipService != null;
 
@@ -1033,8 +1075,8 @@ public sealed class GameController : MonoBehaviour
         }
         int previousReputation = Data.reputation;
         if (!vipService.TryClaimVisitRewards(guestId, maxEnergy, out error)) return false;
+        HandleReputationGained(previousReputation);
         RequestSave("VIP rewards claimed");
-        if (Data.reputation != previousReputation) ReputationChanged?.Invoke(Data.reputation);
         RefreshVIPRequests(true);
         return true;
     }
@@ -1407,7 +1449,7 @@ public sealed class GameController : MonoBehaviour
             return;
         }
 
-        WaveDefinition wave = waveCatalog.GetWave(Data.nextWaveNumber);
+        WaveDefinition wave = GetUpcomingWave();
         if (wave == null)
         {
             Debug.LogWarning($"No definition configured for wave {Data.nextWaveNumber}.", this);
@@ -1421,7 +1463,7 @@ public sealed class GameController : MonoBehaviour
             foreach (BuildingData building in Data.buildings)
             {
                 BuildingDefinition definition = GetBuildingDefinition(building.type);
-                if (!building.owned && wave.GetDemand(definition.ServicedNeed) > 0)
+                if (building.availableToPurchase && wave.GetDemand(definition.ServicedNeed) > 0)
                     Debug.Log(
                         $"Wave {wave.waveNumber}: {building.type} must be purchased before it can serve {definition.ServicedNeed}.",
                         this);
@@ -1459,7 +1501,11 @@ public sealed class GameController : MonoBehaviour
             services.Add(new WaveBuildingService(building, definition.ServicedNeed,
                 definition.GetCapacity(building.level), definition.ServiceTimeSeconds,
                 definition.UtilizationWithoutWorker,
-                resort.HasManager(building.type) ? ManagerSpeedMultiplier : 1d));
+                resort.HasManager(building.type) ? ManagerSpeedMultiplier : 1d,
+                definition.GetQualityBonus(building.level),
+                definition.SecondWorkerSpeed,
+                definition.ThirdWorkerSpeed,
+                definition.GetWorkerSlots(building.level)));
         }
         return services;
     }
@@ -1500,15 +1546,18 @@ public sealed class GameController : MonoBehaviour
             return false;
         }
 
+        int previousReputation = Data.reputation;
         try
         {
             // Validate all additions before modifying any resource.
             int newCoins = checked(Data.coins + LastWaveReward.Coins);
             int newValue = checked(Data.resortValue + LastWaveReward.ResortValue);
             int newMaterials = checked(Data.materials + LastWaveReward.Materials);
+            int newReputation = checked(Data.reputation + LastWaveReward.Reputation);
             Data.coins = newCoins;
             Data.resortValue = newValue;
             Data.materials = newMaterials;
+            Data.reputation = newReputation;
         }
         catch (OverflowException)
         {
@@ -1520,12 +1569,13 @@ public sealed class GameController : MonoBehaviour
 
         rewardClaimed = true;
         error = null;
+        HandleReputationGained(previousReputation);
         RequestSave("rewards claimed");
         RefreshVIPRequests(true);
         Debug.Log($"Claimed wave {LastWaveReward.WaveNumber} rewards: " +
           $"{LastWaveReward.Coins} Coins, {LastEnergyAdded}/{LastWaveReward.Energy} Energy " +
           $"(max {maxEnergy}), {LastWaveReward.ResortValue} Resort Value, " +
-          $"{LastWaveReward.Materials} Materials.", this);
+          $"{LastWaveReward.Materials} Materials, {LastWaveReward.Reputation} Reputation.", this);
         return true;
     }
 
@@ -1619,19 +1669,13 @@ public sealed class GameController : MonoBehaviour
         LastUpgradeSuggestion = null;
         upgradeSuggestionPending = false;
         rewardClaimed = false;
-        UpdateBuildingPurchaseAvailability(waveNumber - 1);
+        // As though every earlier wave ended with 3 stars, so the usual buildings are unlocked.
+        int previousReputation = Data.reputation;
+        Data.reputation = Math.Max(previousReputation,
+            (waveNumber - 1) * WaveRewardCalculator.GetReputationReward(RewardSettings, 3));
+        HandleReputationGained(previousReputation);
         session.PrepareWaveForTesting(waveNumber);
         return true;
-    }
-
-    private void UpdateBuildingPurchaseAvailability(int completedWaveNumber)
-    {
-        foreach (BuildingData building in Data.buildings)
-        {
-            int requiredWave = GetBuildingDefinition(building.type).RequiredCompletedWave;
-            if (requiredWave > 0)
-                building.availableToPurchase = !building.owned && completedWaveNumber >= requiredWave;
-        }
     }
 
     private void ClearActiveWave()

@@ -131,6 +131,8 @@ public static class WaveEvaluator
                 waitingSum += wait;
                 // Smooth, strictly decreasing satisfaction for increasing waiting time.
                 double satisfaction = 100d / (1d + wait / settings.waitingScaleSeconds);
+                // Lv4 and Lv5 buildings keep guests happier, even when they had to wait.
+                satisfaction = Math.Min(100d, satisfaction + need.qualityBonus);
                 satisfactionSum += satisfaction;
                 weightedScore += satisfaction * weight;
                 weightedWait += wait * weight;

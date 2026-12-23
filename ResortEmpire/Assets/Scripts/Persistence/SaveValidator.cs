@@ -86,7 +86,11 @@ public static class SaveValidator
                 return $"{building.type} is above its maximum level.";
             if (building.owned && building.availableToPurchase)
                 return $"{building.type} is owned and for sale at the same time.";
-            if (!building.owned && building.assignedWorkerId != -1)
+            // Saves from before the second Worker slot have no list; that means no extra Workers.
+            if (building.extraWorkerIds == null) building.extraWorkerIds = new List<int>();
+            if (!building.IsOccupied && building.extraWorkerIds.Count > 0)
+                return $"{building.type} has extra Workers but no first one.";
+            if (!building.owned && building.IsOccupied)
                 return $"{building.type} is not owned but has a Worker.";
         }
         if (seen.Count != Enum.GetValues(typeof(BuildingType)).Length) return "A building is missing.";
@@ -98,7 +102,7 @@ public static class SaveValidator
                 return "Invalid or duplicate Worker.";
             if (!worker.isAssigned) continue;
             BuildingData building = resort.GetBuilding(worker.assignedBuilding);
-            if (building == null || !building.owned || building.assignedWorkerId != worker.id)
+            if (building == null || !building.owned || !building.HasWorker(worker.id))
                 return $"Worker {worker.id} does not match its building.";
         }
 
@@ -119,10 +123,16 @@ public static class SaveValidator
 
         foreach (BuildingData building in resort.buildings)
         {
-            if (building.assignedWorkerId == -1) continue;
-            WorkerData worker = resort.GetWorker(building.assignedWorkerId);
-            if (worker == null || !worker.isAssigned || worker.assignedBuilding != building.type)
-                return $"{building.type} points to a missing Worker.";
+            if (!building.IsOccupied) continue;
+            var placedIds = new List<int>(building.extraWorkerIds) { building.assignedWorkerId };
+            var idsSeen = new HashSet<int>();
+            foreach (int workerId in placedIds)
+            {
+                WorkerData worker = resort.GetWorker(workerId);
+                if (worker == null || !worker.isAssigned || worker.assignedBuilding != building.type)
+                    return $"{building.type} points to a missing Worker.";
+                if (!idsSeen.Add(workerId)) return $"{building.type} has the same Worker twice.";
+            }
         }
         return null;
     }
@@ -156,6 +166,8 @@ public static class SaveValidator
                 return $"{need.building} capacity does not match its level.";
             if (need.capacity < 1 || !IsFinitePositive(need.serviceTimeSeconds))
                 return $"{need.need} has invalid service settings.";
+            if (!IsFiniteNonNegative(need.qualityBonus) || need.qualityBonus > 100d)
+                return $"{need.need} has an invalid quality bonus.";
             if (need.demandTotal < 0 || need.demandArrived < 0 || need.demandArrived > need.demandTotal ||
                 need.rushUnits < 0 || need.rushUnits > need.demandTotal ||
                 need.rushArrived < 0 || need.rushArrived > need.rushUnits ||
@@ -184,7 +196,7 @@ public static class SaveValidator
         SuddenRushState rush = wave.suddenRush;
         if (rush != null && rush.planned)
         {
-            if (rush.units < 0 || rush.arrived < 0 || rush.arrived > rush.units ||
+            if (rush.units < 0 || rush.unitsWithWorker < 0 || rush.workersAtStart < 0 || rush.arrived < 0 || rush.arrived > rush.units ||
                 !IsFiniteNonNegative(rush.startSeconds) || !IsFinitePositive(rush.durationSeconds) ||
                 !Enum.IsDefined(typeof(SuddenRushChoice), rush.choice))
                 return "Invalid Sudden Rush data.";
