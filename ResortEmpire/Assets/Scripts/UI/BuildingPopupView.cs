@@ -167,7 +167,7 @@ public sealed class BuildingPopupView : MonoBehaviour
         slotsContainer.ForceUpdateRectTransforms();
         float width = slotsContainer.rect.width;
         float height = slotsContainer.rect.height;
-        int columns = capacity <= 3 ? capacity : Mathf.Min(4, Mathf.CeilToInt(capacity / 2f));
+        int columns = capacity <= 3 ? capacity : Mathf.Min(5, Mathf.CeilToInt(capacity / 2f));
         int rows = Mathf.CeilToInt(capacity / (float)columns);
         float diameter = Mathf.Max(1, Mathf.Min(maximumSlotSize,
             (width - (columns - 1) * slotSpacing) / columns,

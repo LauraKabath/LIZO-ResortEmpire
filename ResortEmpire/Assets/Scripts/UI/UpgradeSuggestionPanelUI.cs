@@ -30,6 +30,8 @@ public sealed class UpgradeSuggestionPanelUI : MonoBehaviour
 
     [SerializeField] private TMP_Text buildingNameText;
     [SerializeField] private TMP_Text capacityText;
+    [SerializeField] private TMP_Text workerSlotsText;
+    [SerializeField] private TMP_Text qualityText;
     [SerializeField] private TMP_Text costText;
     [SerializeField] private TMP_Text missingCoinsText;
     [SerializeField] private TMP_Text resortValueGainText;
@@ -175,6 +177,8 @@ public sealed class UpgradeSuggestionPanelUI : MonoBehaviour
 
         int cost = definition.GetCostCoins(nextLevel);
 
+        int materialsCost = definition.GetCostMaterials(nextLevel);
+
         int resortValueGain =
             gameController.GetResortValueGainForInvestment(cost);
 
@@ -184,7 +188,11 @@ public sealed class UpgradeSuggestionPanelUI : MonoBehaviour
 
         if (recommendationText != null)
         {
-            recommendationText.text = "Increase capacity to reduce guest queues.";
+            // Lv4 adds a Worker slot and quality, but no seats.
+            if (nextCapacity > currentCapacity)
+                recommendationText.text = "Increase capacity to reduce guest queues.";
+            else
+                recommendationText.text = "Add a Worker slot and improve service quality.";
         }
 
         // Building information
@@ -194,27 +202,22 @@ public sealed class UpgradeSuggestionPanelUI : MonoBehaviour
         if (capacityText != null)
         {
             capacityText.text =
-                $"Capacity: {currentCapacity} \u2192 {nextCapacity}";
+                BuildingUpgradePanelUI.FormatCapacity(currentCapacity, nextCapacity);
         }
+
+        BuildingUpgradePanelUI.ShowOptionalText(workerSlotsText,
+            BuildingUpgradePanelUI.FormatWorkerSlots(definition, currentLevel, nextLevel));
+
+        BuildingUpgradePanelUI.ShowOptionalText(qualityText,
+            BuildingUpgradePanelUI.FormatQuality(definition, currentLevel, nextLevel));
 
         if (costText != null)
-            costText.text = $"{cost:N0} Coins";
+            costText.text = BuildingUpgradePanelUI.FormatPrice(cost, materialsCost);
         
-        if (missingCoinsText != null)
-        {
-            int availableCoins = gameController.Data.coins;
-            int missingCoins = Mathf.Max(0, cost - availableCoins);
-
-            bool hasInsufficientCoins = missingCoins > 0;
-
-            missingCoinsText.gameObject.SetActive(hasInsufficientCoins);
-
-            if (hasInsufficientCoins)
-            {
-                missingCoinsText.text =
-                    $"Missing: {missingCoins:N0} Coins";
-            }
-        }
+        BuildingUpgradePanelUI.ShowOptionalText(missingCoinsText,
+            BuildingUpgradePanelUI.FormatMissing(
+                cost - gameController.Data.coins,
+                gameController.GetMissingMaterials(materialsCost)));
 
 
         if (resortValueGainText != null)

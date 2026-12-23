@@ -15,17 +15,39 @@ MonoBehaviour:
   type: 4
   displayName: Bungalows
   servicedNeed: 4
-  requiredCompletedWave: 6
   constructionSiteSprite: {fileID: -2071997457785008541, guid: 4c4b2b87882a9a34ea6d10d9c863cf75, type: 3}
   serviceTimeSeconds: 12
   utilizationWithoutWorker: 0.33
+  secondWorkerSpeed: 0.5
+  thirdWorkerSpeed: 0.25
   levels:
   - capacity: 3
     workerSlots: 1
     costCoins: 2500
+    costMaterials: 0
+    qualityBonus: 0
+    sprite: {fileID: 0}
   - capacity: 5
     workerSlots: 1
     costCoins: 500
+    costMaterials: 0
+    qualityBonus: 0
+    sprite: {fileID: 0}
   - capacity: 7
     workerSlots: 1
     costCoins: 1200
+    costMaterials: 0
+    qualityBonus: 0
+    sprite: {fileID: 0}
+  - capacity: 7
+    workerSlots: 2
+    costCoins: 2500
+    costMaterials: 3
+    qualityBonus: 5
+    sprite: {fileID: 21300000, guid: 1a916a62b3666a44e95431fcc53df29a, type: 3}
+  - capacity: 10
+    workerSlots: 3
+    costCoins: 5000
+    costMaterials: 5
+    qualityBonus: 10
+    sprite: {fileID: 21300000, guid: 2026af96c7d4656429f7c3a46ccb8378, type: 3}

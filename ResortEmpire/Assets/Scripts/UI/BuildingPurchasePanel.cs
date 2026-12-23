@@ -124,9 +124,7 @@ public sealed class BuildingPurchasePanel : MonoBehaviour
         if (card.priceText != null) card.priceText.text = $"{def.GetCostCoins(1)} Coins";
 
         if (card.conditionText != null)
-            card.conditionText.text = def.RequiredCompletedWave > 0
-                ? $"Complete wave {def.RequiredCompletedWave}"
-                : "No requirement";
+            card.conditionText.text = string.Empty; // SCRUM-170: unlock conditions
 
         if (card.workerText != null)
         {

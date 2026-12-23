@@ -78,9 +78,9 @@ public sealed class WorkerHireSmokeTest : MonoBehaviour
                 !session.TryHireWorker(roster, BuildingType.Reception, BaseCost, CostStep, out _, out error) &&
                 error == "No free slot in this building." && resort.coins == 1000 &&
                 resort.workers.Count == 2 && changes == 0, ref passed, ref failed);
-            Check("Semi-occupied building: No free slot for now (one Worker per building)",
+            Check("Semi-occupied building (1/2): Affordable",
                 session.GetWorkerHireStatus(roster, BuildingType.Restaurant, BaseCost, CostStep) ==
-                WorkerHireStatus.NoFreeSlot, ref passed, ref failed);
+                WorkerHireStatus.Affordable, ref passed, ref failed);
             Check("Building that is not owned: No free slot",
                 session.GetWorkerHireStatus(roster, BuildingType.Pool, BaseCost, CostStep) ==
                 WorkerHireStatus.NoFreeSlot, ref passed, ref failed);
@@ -96,9 +96,9 @@ public sealed class WorkerHireSmokeTest : MonoBehaviour
                 ref passed, ref failed);
             Check("Each hire makes the next one more expensive", session.GetWorkerHireCost(BaseCost, CostStep) == 600,
                 ref passed, ref failed);
-            Check("After the hire that building is no longer empty",
-                session.GetWorkerHireStatus(roster, BuildingType.BeachBar, BaseCost, CostStep) ==
-                WorkerHireStatus.NoFreeSlot, ref passed, ref failed);
+            Check("After the hire that building has one free slot left",
+                roster.GetOccupiedSlots(BuildingType.BeachBar) == 1 &&
+                roster.GetFreeSlots(BuildingType.BeachBar) == 1, ref passed, ref failed);
 
             // Moving the Restaurant Worker out leaves the Restaurant empty, so it can take a hire.
             WorkerAllocation.TryUnassign(resort, 2, out _);

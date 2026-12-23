@@ -27,18 +27,20 @@ public sealed class WaveCompletePanelUI : MonoBehaviour
     [Tooltip("Shown only when the wave gives Materials (4 stars or better). Found by name if left empty.")]
     [SerializeField] private TMP_Text materialsRewardText;
     [SerializeField] private GameObject materialsRewardIcon;
+    [Tooltip("Found by name if left empty.")]
+    [SerializeField] private TMP_Text reputationRewardText;
 
     private void Awake()
     {
-        FindMaterialsRow();
+        FindRewardRows();
 
         if (panelRoot != null)
             panelRoot.SetActive(false);
     }
 
-    // The Materials row lives in the WaveCompletePanel prefab, so it can be found by name
-    // when the fields are not assigned in the scene.
-    private void FindMaterialsRow()
+    // The Materials and Reputation rows live in the WaveCompletePanel prefab, so they can be found
+    // by name when the fields are not assigned in the scene.
+    private void FindRewardRows()
     {
         if (panelRoot == null)
             return;
@@ -55,6 +57,13 @@ public sealed class WaveCompletePanelUI : MonoBehaviour
             Transform icon = FindChild(panelRoot.transform, "MaterialsIcon");
             if (icon != null)
                 materialsRewardIcon = icon.gameObject;
+        }
+
+        if (reputationRewardText == null)
+        {
+            Transform text = FindChild(panelRoot.transform, "ReputationRewardText");
+            if (text != null)
+                reputationRewardText = text.GetComponent<TMP_Text>();
         }
     }
 
@@ -185,6 +194,9 @@ public sealed class WaveCompletePanelUI : MonoBehaviour
             energyRewardText.text = reward != null ? $"+{reward.Energy} Energy" : "Energy: unavailable";
         if (resortValueRewardText != null)
             resortValueRewardText.text = reward != null ? $"+{reward.ResortValue} Resort Value" : "Resort Value: unavailable";
+
+        if (reputationRewardText != null)
+            reputationRewardText.text = reward != null ? $"+{reward.Reputation} Reputation" : "Reputation: unavailable";
 
         // Below 4 stars there are no Materials, so the row stays hidden.
         bool showMaterials = reward != null && reward.Materials > 0;

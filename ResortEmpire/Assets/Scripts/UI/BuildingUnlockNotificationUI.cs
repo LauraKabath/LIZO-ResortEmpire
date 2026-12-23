@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -29,8 +30,12 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
     private BuildingType? unlockedBuilding;
     public event Action Closed;
 
-    public bool IsOpen =>
-        panelRoot != null && panelRoot.activeInHierarchy;
+    // The Reputation line fills up first; the unlock screen opens when it is done.
+    private Coroutine announcement;
+
+    // Also true during the Reputation animation, so other windows wait for the whole sequence.
+    public bool IsOpen => announcement != null || IsScreenVisible;
+    private bool IsScreenVisible => panelRoot != null && panelRoot.activeInHierarchy;
 
     private void Awake()
     {
@@ -46,8 +51,9 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
 
     private void OnEnable()
     {
-        if (gameController != null)
-            gameController.PhaseChanged += HandlePhaseChanged;
+        if (gameController == null) return;
+        gameController.PhaseChanged += HandlePhaseChanged;
+        gameController.BuildingsUnlocked += HandleBuildingsUnlocked;
     }
 
     private void Start()
@@ -59,8 +65,10 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
 
     private void OnDisable()
     {
-        if (gameController != null)
-            gameController.PhaseChanged -= HandlePhaseChanged;
+        if (gameController == null) return;
+        gameController.PhaseChanged -= HandlePhaseChanged;
+        gameController.BuildingsUnlocked -= HandleBuildingsUnlocked;
+        StopAnnouncement();
     }
 
     private void OnDestroy()
@@ -70,6 +78,13 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
 
         if (closeButton != null)
             closeButton.onClick.RemoveListener(Close);
+    }
+
+    // A VIP reward can unlock a building without a phase change.
+    private void HandleBuildingsUnlocked()
+    {
+        if (gameController.Phase == ResortPhase.AWAITING_WAVE)
+            Announce();
     }
 
     private void HandlePhaseChanged(ResortPhase phase)
@@ -83,63 +98,73 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
         // when the next wave is ready.
         if (phase != ResortPhase.AWAITING_WAVE)
         {
+            StopAnnouncement();
             panelRoot.SetActive(false);
             unlockedBuilding = null;
             return;
         }
 
-        int completedWave = gameController.Data.nextWaveNumber - 1;
+        Announce();
+    }
 
-        BuildingType building;
+    // Plays the Reputation line up to the new unlock, then opens the unlock screen.
+    private void Announce()
+    {
+        // The phase can be announced twice on load.
+        if (IsOpen || FindUnannounced() == null) return;
+        announcement = StartCoroutine(AnnounceAfterReputation());
+    }
 
-        if (completedWave == 3)
-            building = BuildingType.Pool;
-        else if (completedWave == 6)
-            building = BuildingType.Bungalows;
-        else
-            return;
+    private IEnumerator AnnounceAfterReputation()
+    {
+        // The first frame lets the other windows react to the new phase. A VIP reward is claimed
+        // inside the VIP window, so the player closes that one first.
+        var vipPanel = FindFirstObjectByType<VIPPanelUI>();
+        do yield return null;
+        while (vipPanel != null && vipPanel.IsOpen);
 
-        // Check whether the building is available, not owned, and the notification
-        // was not answered yet. The answer is kept in the save file, so it is not shown
-        // again after loading; an unanswered notification is shown again.
-        bool available = false;
-
-        foreach (BuildingData data in gameController.Data.buildings)
+        BuildingData building = FindUnannounced();
+        var reputation = FindFirstObjectByType<ReputationButtonUI>();
+        bool finished = false;
+        if (building != null && reputation != null && gameController.Milestones != null &&
+            gameController.Milestones.TryGetRequiredReputation(building.type, out int unlockedAt) &&
+            gameController.Data.reputation >= unlockedAt &&
+            reputation.TryPlayUnlock(unlockedAt, () => finished = true))
         {
-            if (data.type != building)
-                continue;
-
-            available = data.availableToPurchase && !data.owned && !data.unlockNoticeSeen;
-            break;
+            while (!finished) yield return null;
         }
 
-        if (!available)
-            return;
+        announcement = null;
+        if (!TryShowNext()) Closed?.Invoke(); // Nothing left to show: let the waiting windows continue.
+    }
 
-        // Already showing this building (e.g. the phase was announced twice on load).
-        if (IsOpen && unlockedBuilding == building)
-            return;
+    private void StopAnnouncement()
+    {
+        if (announcement != null) StopCoroutine(announcement);
+        announcement = null;
+    }
 
-        BuildingDefinition definition =
-            gameController.GetBuildingDefinition(building);
+    private BuildingData FindUnannounced() =>
+        gameController.Data.buildings.Find(data => data.availableToPurchase && !data.owned && !data.unlockNoticeSeen);
 
-        if (definition == null)
-        {
-            Debug.LogWarning(
-                $"Missing building definition for {building}.",
-                this);
-            return;
-        }
+    // Shows a building that Reputation unlocked and the player was not told about yet. The answer
+    // is kept in the save file, so it is not shown again after loading.
+    private bool TryShowNext()
+    {
+        if (panelRoot == null)
+            return false;
 
-        unlockedBuilding = building;
+        BuildingData data = FindUnannounced();
+        if (data == null)
+            return false;
 
-        UpdateNotification(definition, building);
-
+        BuildingDefinition definition = gameController.GetBuildingDefinition(data.type);
+        unlockedBuilding = data.type;
+        UpdateNotification(definition, data.type);
         panelRoot.SetActive(true);
-
-        Debug.Log(
-            $"[SCRUM-231] {definition.DisplayName} unlocked after Wave {completedWave}.",
-            this);
+        Debug.Log($"[SCRUM-231] {definition.DisplayName} unlocked at " +
+                  $"{gameController.Data.reputation} Reputation.", this);
+        return true;
     }
 
     private void UpdateNotification(
@@ -195,7 +220,8 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
         }
 
         buildingPurchasePopup.Show(definition, gameController);
-        Close();
+        MarkSeen();
+        Finish();
     }
     
     public void Close()
@@ -203,10 +229,22 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
         if (panelRoot == null || !panelRoot.activeSelf)
             return;
 
+        MarkSeen();
+
+        // One big reward can unlock two buildings; the second one is announced right after.
+        if (gameController == null || !TryShowNext())
+            Finish();
+    }
+
+    private void MarkSeen()
+    {
         // View Building and Later both answer the notification; remember it in the save.
         if (gameController != null && unlockedBuilding.HasValue)
             gameController.MarkUnlockNoticeSeen(unlockedBuilding.Value);
+    }
 
+    private void Finish()
+    {
         panelRoot.SetActive(false);
 
         // Notify other panels that the unlock decision is finished.

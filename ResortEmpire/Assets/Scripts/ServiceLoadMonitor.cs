@@ -159,7 +159,7 @@ public sealed class ServiceLoadMonitor
 
             // Assigning a Worker is free and instant, so it is suggested before more capacity.
             BuildingData building = buildings[index];
-            bool staffed = building != null && building.assignedWorkerId != -1;
+            bool staffed = building != null && building.IsOccupied;
 
             bool tooSlow = load.ArrivalRate > load.ServiceRate + Epsilon;
             // A Sudden Rush arrives faster than any building serves, but only for a few seconds. Once

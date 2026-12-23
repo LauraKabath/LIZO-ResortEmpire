@@ -12,6 +12,14 @@ public sealed class WaveBuildingService
     public double UtilizationWithoutWorker { get; }
     // Permanent speed-up from the building's Manager; 1 without one.
     public double ManagerSpeedMultiplier { get; }
+    // Satisfaction points from the building level; does not change service speed.
+    public double QualityBonus { get; }
+    // Speed added by the second and by the third Worker.
+    public double SecondWorkerSpeed { get; }
+    public double ThirdWorkerSpeed { get; }
+    // Slots at the building's level. They cannot change during a wave.
+    public int WorkerSlots { get; }
+    public bool HasFreeWorkerSlot => Building.WorkerCount < WorkerSlots;
 
     // Per-wave Energy boost state (not part of the permanent building definition).
     public bool BoostUsed { get; private set; }
@@ -20,7 +28,8 @@ public sealed class WaveBuildingService
     private double boostSpeedMultiplier = 1d;
 
     public double ProgressPerSecond =>
-        (Building.assignedWorkerId == -1 ? UtilizationWithoutWorker : 1d)
+        WorkerAllocation.GetUtilization(Building.WorkerCount, UtilizationWithoutWorker,
+            SecondWorkerSpeed, ThirdWorkerSpeed)
         / ServiceTimeSeconds * ManagerSpeedMultiplier * (BoostActive ? boostSpeedMultiplier : 1d);
 
     internal void ActivateBoost(double endsAtSeconds, double speedMultiplier)
@@ -54,7 +63,10 @@ public sealed class WaveBuildingService
     }
 
     public WaveBuildingService(BuildingData building, NeedType need, int capacity,
-        double serviceTimeSeconds, double utilizationWithoutWorker, double managerSpeedMultiplier = 1d)
+        double serviceTimeSeconds, double utilizationWithoutWorker, double managerSpeedMultiplier = 1d,
+        double qualityBonus = 0d, double secondWorkerSpeed = BuildingDefinition.DefaultSecondWorkerSpeed,
+        double thirdWorkerSpeed = BuildingDefinition.DefaultThirdWorkerSpeed,
+        int workerSlots = 1)
     {
         Building = building ?? throw new ArgumentNullException(nameof(building));
         if (!Enum.IsDefined(typeof(NeedType), need) || capacity < 1 ||
@@ -69,6 +81,16 @@ public sealed class WaveBuildingService
         if (double.IsNaN(managerSpeedMultiplier) || double.IsInfinity(managerSpeedMultiplier) || managerSpeedMultiplier < 1d)
             throw new ArgumentException("A Manager can only speed a building up.");
         ManagerSpeedMultiplier = managerSpeedMultiplier;
+        if (double.IsNaN(qualityBonus) || qualityBonus < 0d || qualityBonus > 100d)
+            throw new ArgumentException("Building quality must be between 0 and 100.");
+        QualityBonus = qualityBonus;
+        if (double.IsNaN(secondWorkerSpeed) || double.IsInfinity(secondWorkerSpeed) || secondWorkerSpeed < 0d ||
+            double.IsNaN(thirdWorkerSpeed) || double.IsInfinity(thirdWorkerSpeed) || thirdWorkerSpeed < 0d)
+            throw new ArgumentException("An extra Worker cannot slow a building down.");
+        SecondWorkerSpeed = secondWorkerSpeed;
+        ThirdWorkerSpeed = thirdWorkerSpeed;
+        if (workerSlots < 1) throw new ArgumentException("A building needs at least one Worker slot.");
+        WorkerSlots = workerSlots;
     }
 }
 
@@ -259,7 +281,8 @@ public sealed class WaveSimulation
                 arrivalRate = total / arrivalDurationSeconds,
                 capacity = service.Capacity,
                 serviceTimeSeconds = service.ServiceTimeSeconds,
-                fillRate = service.Capacity * service.ProgressPerSecond
+                fillRate = service.Capacity * service.ProgressPerSecond,
+                qualityBonus = service.QualityBonus
             });
         }
 
@@ -270,7 +293,8 @@ public sealed class WaveSimulation
                 planned = true,
                 startSeconds = definition.suddenRush.startSeconds,
                 durationSeconds = definition.suddenRush.durationSeconds,
-                units = definition.suddenRush.units
+                units = definition.suddenRush.units,
+                unitsWithWorker = definition.suddenRush.unitsWithWorker
             };
         }
     }
@@ -397,9 +421,11 @@ public sealed class WaveSimulation
         NeedGenerated?.Invoke(need, unit);
     }
 
-    // Starts the rush once its time is reached. It targets a building without a Worker, so moving
-    // a Worker there is always a free answer. With several, the one with the most demand is chosen.
-    // The building the rush would hit if it started now. Before the start this is only a
+    // The rush needs a building with a free Worker slot, so moving a Worker there is always a free
+    // answer. The one with the fewest Workers comes first (0/1, then 1/2, then 2/3); full buildings
+    // are never hit.
+    // Among equals, the one with the most demand is chosen.
+    // This is the building the rush would hit if it started now. Before the start this is only a
     // prediction: moving a Worker can still change it.
     public bool TryGetSuddenRushTarget(out BuildingType building)
     {
@@ -413,8 +439,16 @@ public sealed class WaveSimulation
         int target = -1;
         for (int index = 0; index < services.Count; index++)
         {
-            if (services[index].Building.assignedWorkerId != -1) continue;
+            if (!services[index].HasFreeWorkerSlot) continue;
             if (target < 0) { target = index; continue; }
+
+            int workers = services[index].Building.WorkerCount;
+            int fewestWorkers = services[target].Building.WorkerCount;
+            if (workers != fewestWorkers)
+            {
+                if (workers < fewestWorkers) target = index;
+                continue;
+            }
 
             int demand = Data.needs[index].RegularDemandTotal;
             int bestDemand = Data.needs[target].RegularDemandTotal;
@@ -425,6 +459,7 @@ public sealed class WaveSimulation
         return target;
     }
 
+    // Starts the rush once its time is reached.
     private void TryStartSuddenRush()
     {
         SuddenRushState rush = Data.suddenRush;
@@ -439,6 +474,10 @@ public sealed class WaveSimulation
         }
 
         WaveNeedData need = Data.needs[target];
+        rush.workersAtStart = services[target].Building.WorkerCount;
+        // Workers absorb a normal rush, so it grows with every Worker already there.
+        if (rush.workersAtStart > 0 && rush.unitsWithWorker > 0)
+            rush.units = rush.unitsWithWorker * rush.workersAtStart;
         rush.started = true;
         rush.building = need.building;
         rush.need = need.need;

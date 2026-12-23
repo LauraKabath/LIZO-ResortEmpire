@@ -15,17 +15,39 @@ MonoBehaviour:
   type: 3
   displayName: Pool
   servicedNeed: 3
-  requiredCompletedWave: 3
   constructionSiteSprite: {fileID: -3513352836656513403, guid: 553ac2c785a96964290dede44ecfd3c5, type: 3}
   serviceTimeSeconds: 12
   utilizationWithoutWorker: 0.33
+  secondWorkerSpeed: 0.5
+  thirdWorkerSpeed: 0.25
   levels:
   - capacity: 3
     workerSlots: 1
     costCoins: 1200
+    costMaterials: 0
+    qualityBonus: 0
+    sprite: {fileID: 0}
   - capacity: 5
     workerSlots: 1
     costCoins: 500
+    costMaterials: 0
+    qualityBonus: 0
+    sprite: {fileID: 0}
   - capacity: 7
     workerSlots: 1
     costCoins: 1200
+    costMaterials: 0
+    qualityBonus: 0
+    sprite: {fileID: 0}
+  - capacity: 7
+    workerSlots: 2
+    costCoins: 2500
+    costMaterials: 3
+    qualityBonus: 5
+    sprite: {fileID: 21300000, guid: d12e94a1a3660ce4b9a309ba2da0599e, type: 3}
+  - capacity: 10
+    workerSlots: 3
+    costCoins: 5000
+    costMaterials: 5
+    qualityBonus: 10
+    sprite: {fileID: 21300000, guid: c35c66d8349a4c24590cadd104591df8, type: 3}

@@ -16,7 +16,7 @@ public sealed class BuildingAndWorkerStructureSmokeTest : MonoBehaviour
         Run("Editable Worker cap on new games", CheckStartingRoster);
         Run("Worker cap across owned buildings and levels", CheckOwnedSlots);
         Run("Purchase gates, prices and bundled Workers", CheckBuildingPurchases);
-        Run("Purchase respects the projected Worker cap", CheckPurchaseWorkerCap);
+        Run("Purchase ignores the Worker cap", CheckPurchaseWorkerCap);
         Run("Wave catalog and reward configuration", CheckWaveRewards);
 
         Debug.Log($"[Building and Worker Structure] {passed} PASSED, {failed} FAILED", this);
@@ -52,16 +52,19 @@ public sealed class BuildingAndWorkerStructureSmokeTest : MonoBehaviour
             { BuildingType.Bungalows, 2500 }
         };
         Expect(buildings.Count == purchasePrices.Count, "Expected five building definitions.");
-        int[] capacities = { 3, 5, 7 };
+        int[] capacities = { 3, 5, 7, 7, 10 };
+        int[] materials = { 0, 0, 0, 3, 5 };
+        int[] workerSlots = { 1, 1, 1, 2, 3 };
         foreach (var entry in purchasePrices)
         {
             BuildingDefinition building = buildings[entry.Key];
-            int[] costs = { entry.Value, 500, 1200 };
-            Expect(building.MaxLevel == 3, $"{entry.Key} must have three levels.");
-            for (int level = 1; level <= 3; level++)
+            int[] costs = { entry.Value, 500, 1200, 2500, 5000 };
+            Expect(building.MaxLevel == 5, $"{entry.Key} must have five levels.");
+            for (int level = 1; level <= 5; level++)
                 Expect(building.GetCostCoins(level) == costs[level - 1] &&
-                    building.GetCapacity(level) == capacities[level - 1] && building.GetWorkerSlots(level) == 1,
-                    $"{entry.Key} Lv{level} price, capacity, or Worker slots differ from the prototype defaults.");
+                    building.GetCostMaterials(level) == materials[level - 1] &&
+                    building.GetCapacity(level) == capacities[level - 1] && building.GetWorkerSlots(level) == workerSlots[level - 1],
+                    $"{entry.Key} Lv{level} price, capacity, or Worker slots differ from the defaults.");
         }
     }
 
@@ -177,11 +180,10 @@ public sealed class BuildingAndWorkerStructureSmokeTest : MonoBehaviour
         bungalows.availableToPurchase = true;
 
         Expect(session.TryPurchaseBuilding(buildings[BuildingType.Pool], roster, out string poolError), poolError);
-        int remainingCoins = data.coins;
-        Expect(!session.TryPurchaseBuilding(buildings[BuildingType.Bungalows], roster, out _) &&
-            data.coins == remainingCoins && !bungalows.owned && bungalows.availableToPurchase &&
-            roster.Workers.Count == 2 && roster.WorkerCap == 2,
-            "Five slots at 50% allow two Workers, so a third bundled Worker must block the purchase.");
+        Expect(session.TryPurchaseBuilding(buildings[BuildingType.Bungalows], roster, out string bungalowsError), bungalowsError);
+        Expect(roster.WorkerCap == 2 && roster.Workers.Count == 3,
+            "Five slots at 50% allow two Workers, but the Bungalows must still bring a third.");
+        CheckPurchasedBuilding(data, bungalows);
     }
 
     private static void CheckPurchasedBuilding(ResortData data, BuildingData building)

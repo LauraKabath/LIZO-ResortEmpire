@@ -14,17 +14,20 @@ public sealed class WorkerRoster
     private readonly Func<bool> canChangeWorkers;
 
     public IReadOnlyList<WorkerData> Workers => data.workers;
-    public int WorkerCap => GetCapWithAdditionalSlots(0);
 
-    internal int GetCapWithAdditionalSlots(int additionalSlots)
+    // Limits hiring only. A bought building always brings its Worker, even over the cap.
+    public int WorkerCap
     {
-        int slots = additionalSlots;
-        foreach (BuildingData building in data.buildings)
+        get
         {
-            if (building.owned)
-                slots += getDefinition(building.type).GetWorkerSlots(building.level);
+            int slots = 0;
+            foreach (BuildingData building in data.buildings)
+            {
+                if (building.owned)
+                    slots += getDefinition(building.type).GetWorkerSlots(building.level);
+            }
+            return CalculateCap(slots, capPercent);
         }
-        return CalculateCap(slots, capPercent);
     }
 
     // The game phase decides when Workers may change (ResortSession.CanManageWorkers).
@@ -58,14 +61,15 @@ public sealed class WorkerRoster
     public int GetOccupiedSlots(BuildingType type)
     {
         BuildingData building = data.GetBuilding(type);
-        return building == null || building.assignedWorkerId == -1 ? 0 : 1;
+        if (building == null) return 0;
+        return building.WorkerCount;
     }
 
     public int GetFreeSlots(BuildingType type) => GetTotalSlots(type) - GetOccupiedSlots(type);
 
     public bool TryAssign(int workerId, BuildingType target, out string error)
     {
-        if (!CheckPhase(out error) || !WorkerAllocation.TryAssign(data, workerId, target, out error)) return false;
+        if (!CheckPhase(out error) || !WorkerAllocation.TryAssign(data, workerId, target, GetTotalSlots(target), out error)) return false;
         NotifyChanged();
         return true;
     }
@@ -99,9 +103,9 @@ public sealed class WorkerRoster
 
         if (!WorkerAllocation.TryUnassign(data, workerId, out error)) return false;
 
-        if (!WorkerAllocation.TryAssign(data, workerId, target, out error))
+        if (!WorkerAllocation.TryAssign(data, workerId, target, GetTotalSlots(target), out error))
         {
-            WorkerAllocation.TryAssign(data, workerId, source, out _); // rollback
+            WorkerAllocation.TryAssign(data, workerId, source, GetTotalSlots(source), out _); // rollback
             return false;
         }
 
