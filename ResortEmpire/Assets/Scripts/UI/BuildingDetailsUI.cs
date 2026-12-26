@@ -10,7 +10,7 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     [Header("Building action panels")]
     [SerializeField] private WorkerAllocationPanelUI workerAllocationPanel;
     [SerializeField] private BuildingUpgradePanelUI buildingUpgradePanel;
-    
+
     [SerializeField] private GameController gameController;
     [SerializeField] private TapInputRouter tapInputRouter;
     [SerializeField] private Camera worldCamera;
@@ -54,26 +54,26 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         }
         Hide();
     }
-    
+
     private void OpenWorkers()
-{
-    if (selected == null || gameController == null)
-        return;
+    {
+        if (selected == null || gameController == null)
+            return;
 
-    if (!gameController.CanManageWorkers)
-        return;
+        if (!gameController.CanManageWorkers)
+            return;
 
-    BuildingType type = selected.Type;   
+        BuildingType type = selected.Type;
 
-    if (buildingUpgradePanel != null)
-        buildingUpgradePanel.Close();
+        if (buildingUpgradePanel != null)
+            buildingUpgradePanel.Close();
 
-    Hide();                              
+        Hide();
 
-    if (workerAllocationPanel != null)
-        workerAllocationPanel.Open(type);
-}
-    
+        if (workerAllocationPanel != null)
+            workerAllocationPanel.Open(type);
+    }
+
     private void OpenUpgrade()
     {
         if (selected == null ||
@@ -138,14 +138,20 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         if (!state.owned)
         {
             Hide();
+            // Locked buildings open the popup too; it explains the required Reputation.
             if (purchasePopup != null)
-            {
-                if (!state.availableToPurchase) return;
                 purchasePopup.Show(gameController.GetBuildingDefinition(building.Type), gameController);
-            }
-            BuildingSelected?.Invoke(building.Type);
+
+            if (state.availableToPurchase)
+                BuildingSelected?.Invoke(building.Type);
             return;
         }
+        if (gameController.GetBuildingDefinition(building.Type).IsSpa)
+        {
+            Hide();
+            return;
+        }
+
         if (purchasePopup != null) purchasePopup.Hide();
         if (selected != building)
         {
@@ -189,7 +195,7 @@ public sealed class BuildingDetailsUI : MonoBehaviour
             popupView.UpgradeButton.interactable =
                 gameController.CanUpgradeBuildings &&
                 buildingUpgradePanel != null;
-        
+
         BuildingData state = gameController.Data.GetBuilding(selected.Type);
         if (state == null) { Hide(); return; }
         popupView.BindEnergyBoost(gameController, selected.Type);

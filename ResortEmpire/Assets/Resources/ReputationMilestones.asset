@@ -18,6 +18,11 @@ MonoBehaviour:
     icon: {fileID: -7331836470985750340, guid: d9122d5cc02481542b7a985d25122b38, type: 3}
     unlocksBuilding: 1
     building: 3
+  - title: Spa
+    requiredReputation: 45
+    icon: {fileID: -2377965407003096269, guid: 054dd32be7278194c9c2015871bcdba0, type: 3}
+    unlocksBuilding: 1
+    building: 5
   - title: Bungalows
     requiredReputation: 66
     icon: {fileID: -2377965407003096269, guid: 054dd32be7278194c9c2015871bcdba0, type: 3}

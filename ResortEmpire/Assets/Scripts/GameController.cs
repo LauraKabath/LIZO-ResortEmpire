@@ -552,7 +552,7 @@ public sealed class GameController : MonoBehaviour
     public event Action FinalWaveRewardsClaimed;
     public event Action<UpgradeSuggestion> UpgradeSuggestionReady;
 
-    private void Start()
+        private void Start()
     {
         try
         {
@@ -577,6 +577,7 @@ public sealed class GameController : MonoBehaviour
                 save = null;
 
             resortData = save != null ? save.resort : CreateNewGameData();
+            resortData.AddMissingSpa(); // NOVÉ
             resortData.energy = Mathf.Min(resortData.energy, maxEnergy);
             ValidateBuildingLevels();
             Workers = new WorkerRoster(resortData, GetBuildingDefinition,
@@ -1023,8 +1024,10 @@ public sealed class GameController : MonoBehaviour
         IsVIPAvailable ? vipService.GetRequests() : (IReadOnlyList<VIPRequest>)Array.Empty<VIPRequest>();
 
     // Spa is not a BuildingType in the current project. Connect its ownership here when the dedicated Spa feature is implemented.
+    private bool HasSpa => Data.GetBuilding(BuildingType.Spa)?.owned == true;
+
     public VIPRequestReadiness GetVIPRequestReadiness(string requestId) =>
-        IsVIPAvailable ? vipService.GetReadiness(requestId, hasSpa: false) : null;
+        IsVIPAvailable ? vipService.GetReadiness(requestId, HasSpa) : null;
 
     // Refresh after resource changes or VIP state transitions.
     // forceNotify also covers display changes that do not alter READY/MISSING.
@@ -1092,8 +1095,7 @@ public sealed class GameController : MonoBehaviour
             error = "VIP services are unavailable.";
             return false;
         }
-        // Connect Spa ownership here and in GetVIPRequestReadiness when implemented.
-        if (!vipService.TryStartRequest(requestId, vipRequestDurationSeconds, hasSpa: false, useEnergy, out error))
+        if (!vipService.TryStartRequest(requestId, vipRequestDurationSeconds, HasSpa, useEnergy, out error))
             return false;
 
         RequestSave("VIP request started");
@@ -1491,12 +1493,13 @@ public sealed class GameController : MonoBehaviour
     }
 
     // Services of the owned buildings, in building order (a saved wave relies on the same order).
-    private List<WaveBuildingService> CreateBuildingServices(ResortData resort)
+     private List<WaveBuildingService> CreateBuildingServices(ResortData resort)
     {
         var services = new List<WaveBuildingService>();
         foreach (BuildingData building in resort.buildings)
         {
-            if (!building.owned) continue;
+            // Spa serves no wave needs.
+            if (!building.owned || building.type == BuildingType.Spa) continue;
             BuildingDefinition definition = GetBuildingDefinition(building.type);
             services.Add(new WaveBuildingService(building, definition.ServicedNeed,
                 definition.GetCapacity(building.level), definition.ServiceTimeSeconds,

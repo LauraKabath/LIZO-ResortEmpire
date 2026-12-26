@@ -52,6 +52,11 @@ public sealed class ResortData
         }
         return resort;
     }
+    public void AddMissingSpa()
+    {
+        if (GetBuilding(BuildingType.Spa) == null)
+            buildings.Add(new BuildingData(BuildingType.Spa, false, false));
+    }
 
     public BuildingData GetBuilding(BuildingType type)
     {

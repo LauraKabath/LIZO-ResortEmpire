@@ -43,6 +43,7 @@ public sealed class BuildingDefinition : ScriptableObject
     };
 
     public BuildingType Type => type;
+    public bool IsSpa => type == BuildingType.Spa;
     public string DisplayName => displayName;
     public NeedType ServicedNeed => servicedNeed;
     public Sprite ConstructionSiteSprite => constructionSiteSprite;
