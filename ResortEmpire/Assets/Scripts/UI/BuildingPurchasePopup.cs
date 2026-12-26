@@ -90,7 +90,7 @@ public sealed class BuildingPurchasePopup : MonoBehaviour
             ? "Ocean View" : Definition.ServicedNeed.ToString();
 
         SetDetail(title, Definition.DisplayName);
-        SetDetail(needText, spa ? "For VIP guests" : $"Serves: {need}");
+        SetDetail(needText, spa ? "Prepares your resort\nfor VIP requests" : $"Serves: {need}");
         SetDetail(guestSlotsText, spa ? string.Empty : $"{Definition.GetCapacity(Level)} guest slots");
         SetDetail(workerSlotsText, spa ? string.Empty : "Includes: 1 Worker");
         SetDetail(balanceText, $"You have: {AvailableCoins:N0}");
