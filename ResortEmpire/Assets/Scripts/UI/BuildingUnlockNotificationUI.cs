@@ -182,17 +182,36 @@ public sealed class BuildingUnlockNotificationUI : MonoBehaviour
 
         if (buildingImage != null)
         {
-            Sprite sprite = building == BuildingType.Pool
-                ? poolLevel1Sprite
-                : bungalowsLevel1Sprite;
+            Sprite sprite = null;
+
+            if (gameController.Milestones != null)
+            {
+                var milestone = gameController.Milestones
+                    .GetSorted()
+                    .Find(item => item.unlocksBuilding &&
+                                  item.building == building);
+
+                if (milestone != null)
+                    sprite = milestone.icon;
+            }
+
+            // Fallback for existing building sprite references.
+            if (sprite == null)
+            {
+                sprite = building switch
+                {
+                    BuildingType.Pool => poolLevel1Sprite,
+                    BuildingType.Bungalows => bungalowsLevel1Sprite,
+                    _ => null
+                };
+            }
 
             buildingImage.sprite = sprite;
             buildingImage.enabled = sprite != null;
 
             if (sprite == null)
                 Debug.LogWarning(
-                    $"Missing Level 1 sprite for {building}.",
-                    this);
+                    $"Missing unlock sprite for {building}.", this);
         }
     }
 

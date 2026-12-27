@@ -75,16 +75,21 @@ public sealed class ResortSession
 
         BuildingData building = Data.GetBuilding(definition.Type);
         int price = definition.GetCostCoins(PurchaseLevel);
-        int workerId = 1;
-        while (Data.GetWorker(workerId) != null) workerId++;
+        bool hasStaff = building.type.HasStaff(); // SPA
 
-        Data.workers.Add(new WorkerData(workerId, building.type));
+        if (hasStaff) // SPA: no bundled Worker
+        {
+            int workerId = 1;
+            while (Data.GetWorker(workerId) != null) workerId++;
+            Data.workers.Add(new WorkerData(workerId, building.type));
+            building.assignedWorkerId = workerId;
+        }
+
         Data.coins -= price;
         building.owned = true;
         building.availableToPurchase = false;
         building.level = PurchaseLevel;
-        building.assignedWorkerId = workerId;
-        building.firstWavePending = true;
+        building.firstWavePending = hasStaff; // SPA: no wave need
         roster.NotifyChanged();
         return true;
     }
@@ -96,7 +101,7 @@ public sealed class ResortSession
         var otherNeeds = new List<NeedType>();
         foreach (BuildingData building in Data.buildings)
         {
-            if (!building.owned) continue;
+            if (!building.owned || !building.type.HasStaff()) continue; // SPA
             if (building.firstWavePending) newNeeds.Add(servicedNeed(building.type));
             else otherNeeds.Add(servicedNeed(building.type));
         }
@@ -197,6 +202,7 @@ public sealed class ResortSession
     {
         if (roster == null) throw new ArgumentNullException(nameof(roster));
         if (!CanUpgradeBuildings) return WorkerHireStatus.NotBetweenWaves;
+        if (!target.HasStaff()) return WorkerHireStatus.NoFreeSlot; // SPA
         if (roster.Workers.Count >= roster.WorkerCap) return WorkerHireStatus.AtCap;
         if (!HasFreeSlotForHire(roster, target)) return WorkerHireStatus.NoFreeSlot;
         if (Data.coins >= GetWorkerHireCost(baseCost, costStep))
@@ -253,6 +259,7 @@ public sealed class ResortSession
     // Checked in this order: already hired, building, phase, Coins.
     internal StaffHireStatus GetManagerHireStatus(BuildingType building, int cost)
     {
+        if (!building.HasStaff()) return StaffHireStatus.BuildingNotOwned; // SPA
         if (Data.HasManager(building)) return StaffHireStatus.AlreadyHired;
         BuildingData target = Data.GetBuilding(building);
         if (target == null || !target.owned) return StaffHireStatus.BuildingNotOwned;

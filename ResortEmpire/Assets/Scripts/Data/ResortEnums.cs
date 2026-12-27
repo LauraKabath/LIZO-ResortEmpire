@@ -5,9 +5,14 @@ public enum BuildingType
     Restaurant,
     BeachBar,
     Pool,
-    Bungalows
+    Bungalows,
+    Spa
 }
-
+public static class BuildingTypeExtensions
+{
+    // Spa has no Worker, Manager or wave need.
+    public static bool HasStaff(this BuildingType type) => type != BuildingType.Spa;
+}
 public enum NeedType
 {
     Rooms,

@@ -124,7 +124,7 @@ public sealed class WorkerHirePanelUI : MonoBehaviour
 
         ownedBuildings.Clear();
         foreach (BuildingData b in game.Data.buildings)
-            if (b.owned) ownedBuildings.Add(b.type);
+            if (b.owned && b.type.HasStaff()) ownedBuildings.Add(b.type); // Spa has no Workers.
 
         selectedIndex = previous.HasValue ? Mathf.Max(0, ownedBuildings.IndexOf(previous.Value)) : 0;
     }

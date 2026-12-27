@@ -132,7 +132,7 @@ public class WaveForecastPanelUI : MonoBehaviour
         SetExpanded(!isExpanded);
     }
 
-    // Checks whether the player owns a building
+        // Checks whether the player owns a building
     // that services the specified need.
     private bool IsNeedUnlocked(NeedType need)
     {
@@ -141,7 +141,7 @@ public class WaveForecastPanelUI : MonoBehaviour
 
         foreach (BuildingData building in game.Data.buildings)
         {
-            if (!building.owned)
+            if (!building.owned || !building.type.HasStaff()) // SPA
                 continue;
 
             if (game.GetBuildingDefinition(building.type).ServicedNeed == need)
@@ -156,12 +156,13 @@ public class WaveForecastPanelUI : MonoBehaviour
     private const string NewTag = " <size=65%><color=#1F8A2E><b>NEW</b></color></size>";
 
     private bool IsNewNeed(NeedType need) => game.Data.buildings.Exists(building =>
-        building.owned && building.firstWavePending &&
+        building.owned && building.firstWavePending && building.type.HasStaff() && // SPA
         game.GetBuildingDefinition(building.type).ServicedNeed == need);
 
     private string GetOpeningText()
     {
-        List<BuildingData> opening = game.Data.buildings.FindAll(building => building.owned && building.firstWavePending);
+        List<BuildingData> opening = game.Data.buildings.FindAll(building =>
+            building.owned && building.firstWavePending && building.type.HasStaff()); // SPA
         if (opening.Count == 0) return string.Empty;
         string what = opening.Count == 1
             ? game.GetBuildingDefinition(opening[0].type).DisplayName

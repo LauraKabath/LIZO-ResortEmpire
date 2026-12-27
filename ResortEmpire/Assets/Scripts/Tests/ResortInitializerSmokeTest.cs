@@ -21,8 +21,11 @@ public sealed class ResortInitializerSmokeTest : MonoBehaviour
                 first.GetBuilding(BuildingType.Reception).level == 1 &&
                 first.GetBuilding(BuildingType.Restaurant).level == 1 &&
                 first.GetBuilding(BuildingType.BeachBar).level == 1, ref passed, ref failed);
-            Check("Pool and Bungalows locked", !first.GetBuilding(BuildingType.Pool).owned &&
-                !first.GetBuilding(BuildingType.Bungalows).owned, ref passed, ref failed);
+            Check("Pool, Spa and Bungalows locked",
+                !first.GetBuilding(BuildingType.Pool).owned &&
+                !first.GetBuilding(BuildingType.Spa).owned &&
+                !first.GetBuilding(BuildingType.Bungalows).owned,
+                ref passed, ref failed);
             Check("Two valid workers", first.workers.Count == 2 &&
                 first.GetBuilding(BuildingType.Reception).assignedWorkerId == 1 &&
                 first.GetBuilding(BuildingType.Restaurant).assignedWorkerId == 2,
@@ -40,8 +43,13 @@ public sealed class ResortInitializerSmokeTest : MonoBehaviour
 
             ResortData restored = JsonUtility.FromJson<ResortData>(JsonUtility.ToJson(second));
             ResortInitializer.ValidateNewGame(restored);
-            Check("JSON round-trip", restored.coins == 125 && restored.workers.Count == 2 &&
-                restored.buildings.Count == 5 && restored.materials == 4,
+            Check("JSON round-trip",
+                restored.coins == 125 &&
+                restored.workers.Count == 2 &&
+                restored.buildings.Count == 6 &&
+                restored.materials == 4 &&
+                !restored.GetBuilding(BuildingType.Spa).owned &&
+                restored.GetBuilding(BuildingType.Spa).assignedWorkerId == -1,
                 ref passed, ref failed);
 
             ResortData duplicate = ResortInitializer.CreateNewGame(settings);

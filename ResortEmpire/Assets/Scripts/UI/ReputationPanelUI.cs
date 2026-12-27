@@ -258,7 +258,8 @@ public sealed class ReputationPanelUI : MonoBehaviour, IPointerClickHandler
         return teaser ? "More unlocks are coming!" : "Everything is unlocked!";
     }
 
-    // The buy window explains a locked building as well, so it opens for every building not owned yet.
+    // ZMENA: the buy window opens only for buildings that can be bought.
+    // A locked building shows its requirement directly on the line.
     private void HandleMilestoneTapped(ReputationMilestones.Milestone milestone)
     {
         if (unlockAnimation != null)
@@ -267,8 +268,10 @@ public sealed class ReputationPanelUI : MonoBehaviour, IPointerClickHandler
             return;
         }
 
-        if (milestone == null || !milestone.unlocksBuilding ||
-            game.GetBuildingPurchaseState(milestone.building) == BuildingPurchaseState.Owned) return;
+        if (milestone == null || !milestone.unlocksBuilding) return;
+
+        BuildingPurchaseState state = game.GetBuildingPurchaseState(milestone.building);
+        if (state != BuildingPurchaseState.Available && state != BuildingPurchaseState.NotAffordable) return;
 
         var popup = FindFirstObjectByType<BuildingPurchasePopup>(FindObjectsInactive.Include);
         if (popup == null)

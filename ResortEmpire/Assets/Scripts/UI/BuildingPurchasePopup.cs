@@ -16,6 +16,7 @@ public sealed class BuildingPurchasePopup : MonoBehaviour
     [SerializeField] private TMP_Text balanceText;
     [SerializeField] private TMP_Text feedback;
     [SerializeField] private TMP_Text resortValueGainText;
+    [SerializeField] private GameObject priceRow;
 
     [Header("Tlačidlá")]
     [SerializeField] private Button purchaseButton;
@@ -52,8 +53,16 @@ public sealed class BuildingPurchasePopup : MonoBehaviour
         if (closeButton != null) closeButton.onClick.RemoveListener(Hide);
     }
 
-    public void Show(BuildingDefinition definition, GameController controller)
+        public void Show(BuildingDefinition definition, GameController controller)
     {
+        // Only buildings that can be bought open the popup.
+        BuildingPurchaseState state = controller.GetBuildingPurchaseState(definition.Type);
+        if (state != BuildingPurchaseState.Available && state != BuildingPurchaseState.NotAffordable)
+        {
+            Hide();
+            return;
+        }
+
         Definition = definition;
         gameController = controller;
         gameObject.SetActive(true);
@@ -71,7 +80,7 @@ public sealed class BuildingPurchasePopup : MonoBehaviour
         }
         else Refresh(error);
     }
-    
+
     public void Hide()
     {
         if (!gameObject.activeSelf)
@@ -82,28 +91,23 @@ public sealed class BuildingPurchasePopup : MonoBehaviour
         Closed?.Invoke();
     }
 
-
     private void Refresh(string blockReason)
     {
+        bool spa = Definition.IsSpa;
         string need = Definition.ServicedNeed == NeedType.OceanView
             ? "Ocean View" : Definition.ServicedNeed.ToString();
 
         SetDetail(title, Definition.DisplayName);
-        SetDetail(needText, $"Serves: {need}");
-        SetDetail(guestSlotsText, $"{Definition.GetCapacity(Level)} guest slots");
-        SetDetail(workerSlotsText, "Includes: 1 Worker"); // The bundled Worker, see TryPurchaseBuilding().
-        SetDetail(requirementText, string.Empty); // SCRUM-170: unlock conditions
+        SetDetail(needText, spa ? "Prepares your resort\nfor VIP requests" : $"Serves: {need}");
+        SetDetail(guestSlotsText, spa ? string.Empty : $"{Definition.GetCapacity(Level)} guest slots");
+        SetDetail(workerSlotsText, spa ? string.Empty : "Includes: 1 Worker");
         SetDetail(balanceText, $"You have: {AvailableCoins:N0}");
         SetDetail(feedback, blockReason ?? string.Empty);
-        
-        
+
         if (resortValueGainText != null)
         {
-            int valueGain =
-                gameController.GetResortValueGainForInvestment(PriceCoins);
-
-            resortValueGainText.text =
-                $"+{valueGain:N0} Resort Value";
+            int valueGain = gameController.GetResortValueGainForInvestment(PriceCoins);
+            resortValueGainText.text = $"+{valueGain:N0} Resort Value";
         }
 
         if (priceText != null)
@@ -114,6 +118,27 @@ public sealed class BuildingPurchasePopup : MonoBehaviour
 
         if (purchaseButton != null) purchaseButton.interactable = blockReason == null;
         if (purchaseButtonLabel != null) purchaseButtonLabel.text = blockReason == null ? "Buy" : "Can't buy";
+
+        ShowState(gameController.GetBuildingPurchaseState(Definition.Type));
+    }
+
+    // SCRUM-170: unlock conditions
+    private void ShowState(BuildingPurchaseState state)
+    {
+        bool locked = state == BuildingPurchaseState.Locked;
+
+        if (priceRow != null) priceRow.SetActive(!locked);
+        if (purchaseButton != null) purchaseButton.gameObject.SetActive(!locked);
+        SetDetail(requirementText, string.Empty);
+        if (!locked || gameController.Milestones == null) return;
+
+        SetDetail(feedback, string.Empty);
+        foreach (var milestone in gameController.Milestones.GetSorted())
+        {
+            if (milestone.unlocksBuilding && milestone.building == Definition.Type)
+                SetDetail(requirementText,
+                    $"Requires {milestone.requiredReputation:N0} Reputation (you have {gameController.Data.reputation:N0})");
+        }
     }
 
     private void SetDetail(TMP_Text text, string value)
