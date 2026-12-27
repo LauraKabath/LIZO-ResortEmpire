@@ -20,11 +20,18 @@ public sealed class StaffHireSmokeTest : MonoBehaviour
             ResortData resort = ResortData.CreatePrototypeStart(799, 5, 0);
             var session = new ResortSession(resort);
 
-            Check("Every building has its own Manager type", () =>
+            Check("Every service building has its own Manager type", () =>
             {
                 var names = new HashSet<string>();
+
                 foreach (BuildingType building in Enum.GetValues(typeof(BuildingType)))
-                    if (!names.Add(StaffCatalog.GetManagerName(building))) return false;
+                {
+                    if (!building.HasStaff()) continue;
+
+                    if (!names.Add(StaffCatalog.GetManagerName(building)))
+                        return false;
+                }
+
                 return names.Count == 5;
             }, ref passed, ref failed);
 
