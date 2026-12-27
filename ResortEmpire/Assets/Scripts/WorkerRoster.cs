@@ -23,7 +23,7 @@ public sealed class WorkerRoster
             int slots = 0;
             foreach (BuildingData building in data.buildings)
             {
-                if (building.owned)
+                if (building.owned && building.type.HasStaff()) // SPA
                     slots += getDefinition(building.type).GetWorkerSlots(building.level);
             }
             return CalculateCap(slots, capPercent);
@@ -54,6 +54,7 @@ public sealed class WorkerRoster
     // Locked buildings offer no slots until they are owned.
     public int GetTotalSlots(BuildingType type)
     {
+        if (!type.HasStaff()) return 0; // SPA
         BuildingData building = data.GetBuilding(type);
         return building == null || !building.owned ? 0 : getDefinition(type).GetWorkerSlots(building.level);
     }

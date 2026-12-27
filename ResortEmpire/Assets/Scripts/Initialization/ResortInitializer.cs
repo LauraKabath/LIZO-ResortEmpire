@@ -42,11 +42,12 @@ public static class ResortInitializer
             { BuildingType.Restaurant, true },
             { BuildingType.BeachBar, true },
             { BuildingType.Pool, false },
-            { BuildingType.Bungalows, false }
+            { BuildingType.Bungalows, false },
+            { BuildingType.Spa, false }
         };
 
         if (data.buildings.Count != expectedOwnership.Count)
-            throw new InvalidOperationException("New game must have five building records.");
+            throw new InvalidOperationException("New game must have six building records.");
 
         var buildingsSeen = new HashSet<BuildingType>();
         var assignedIds = new HashSet<int>();

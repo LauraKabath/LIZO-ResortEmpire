@@ -34,7 +34,7 @@ public static class SaveSystem
     private static SaveRepository Repository =>
         repository ??= new SaveRepository(
             new SaveFileStore(Application.persistentDataPath, FileName),
-            json => JsonUtility.FromJson<GameSaveData>(json),
+            json => Migrate(JsonUtility.FromJson<GameSaveData>(json)),
             data => JsonUtility.ToJson(data, true));
 
     public static string SavePath => Repository.Store.MainPath;
@@ -42,7 +42,13 @@ public static class SaveSystem
 
     // True when a save or backup file exists, valid or not.
     public static bool HasSaveFile => Repository.Store.AnyFileExists;
-
+    // Saves made before Spa existed get it added before they are validated.
+    private static GameSaveData Migrate(GameSaveData save)
+    {
+        if (save?.resort?.buildings != null)
+            save.resort.AddMissingSpa();
+        return save;
+    }
     // Structure-only check for the main menu, which has no access to the game definitions.
     // Does not change any file.
     public static SaveLoadResult Peek() => Repository.Load(null, false);

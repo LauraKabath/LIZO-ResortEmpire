@@ -53,8 +53,16 @@ public sealed class BuildingPurchasePopup : MonoBehaviour
         if (closeButton != null) closeButton.onClick.RemoveListener(Hide);
     }
 
-    public void Show(BuildingDefinition definition, GameController controller)
+        public void Show(BuildingDefinition definition, GameController controller)
     {
+        // Only buildings that can be bought open the popup.
+        BuildingPurchaseState state = controller.GetBuildingPurchaseState(definition.Type);
+        if (state != BuildingPurchaseState.Available && state != BuildingPurchaseState.NotAffordable)
+        {
+            Hide();
+            return;
+        }
+
         Definition = definition;
         gameController = controller;
         gameObject.SetActive(true);

@@ -38,6 +38,7 @@ public sealed class ResortData
         resort.buildings.Add(new BuildingData(BuildingType.BeachBar, true, false));
         resort.buildings.Add(new BuildingData(BuildingType.Pool, false, false));
         resort.buildings.Add(new BuildingData(BuildingType.Bungalows, false, false));
+        resort.buildings.Add(new BuildingData(BuildingType.Spa, false, false));
 
         // Starting buildings have one Lv1 slot each.
         int startingSlots = resort.buildings.FindAll(building => building.owned).Count;
