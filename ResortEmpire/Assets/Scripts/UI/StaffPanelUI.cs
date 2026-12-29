@@ -5,13 +5,15 @@ using UnityEngine.UI;
 
 public sealed class StaffPanelUI : MonoBehaviour
 {
-    public enum Section { Managers, Specialists }
+    public enum Section { Managers, Specialists, Workers }
 
     public event Action<int> ManagerActionRequested;
     public event Action<int> SpecialistActionRequested;
 
     private Transform panelRoot;
     private GameObject managersContent;
+    private GameObject workersContent;
+    private Button workersTab;
     private GameObject specialistsContent;
     private Button managersTab;
     private Button specialistsTab;
@@ -27,7 +29,7 @@ public sealed class StaffPanelUI : MonoBehaviour
     private Button[] specialistActions;
     private TMP_Text[] managerNames, managerStatuses, managerDetails;
     private TMP_Text[] specialistNames, specialistStatuses, specialistDetails;
-    private Section currentSection = Section.Managers;
+    private Section currentSection = Section.Workers;
     private bool initialized;
     
     private static readonly string[] defaultManagerNames =
@@ -79,9 +81,11 @@ public sealed class StaffPanelUI : MonoBehaviour
         var close = FindButton(panelRoot, "CloseButton");
         managersTab = FindButton(FindChild(panelRoot, "StaffTabsRow"), "ManagersTabButton");
         specialistsTab = FindButton(FindChild(panelRoot, "StaffTabsRow"), "SpecialistsTabButton");
+        workersTab = FindButton(FindChild(panelRoot, "StaffTabsRow"), "WorkersTabButton");
+        workersContent = FindChild(panelRoot, "WorkersContent")?.gameObject;
         var managerTransform = FindChild(panelRoot, "ManagersContent");
         var specialistTransform = FindChild(panelRoot, "SpecialistsContent");
-        if (close == null || managersTab == null || specialistsTab == null || managerTransform == null || specialistTransform == null)
+        if (workersTab == null || workersContent == null || close == null || managersTab == null || specialistsTab == null || managerTransform == null || specialistTransform == null)
         {
             Debug.LogError("StaffPanelUI: Required panel elements are missing.", this);
             return;
@@ -124,6 +128,7 @@ public sealed class StaffPanelUI : MonoBehaviour
         close.onClick.AddListener(Close);
         previousManagerPage.onClick.AddListener(() => SetManagerPage(managerPage - 1));
         nextManagerPage.onClick.AddListener(() => SetManagerPage(managerPage + 1));
+        workersTab.onClick.AddListener(ShowWorkers);
         managersTab.onClick.AddListener(ShowManagers);
         specialistsTab.onClick.AddListener(ShowSpecialists);
         for (int i = 0; i < managerActions.Length; i++)
@@ -162,10 +167,12 @@ public sealed class StaffPanelUI : MonoBehaviour
     private static TMP_Text FindText(Transform parent, string name) =>
         FindChild(parent, name)?.GetComponent<TMP_Text>();
 
-    public void Open() => OpenManagers();
+    public void Open() => OpenWorkers();
+    public void OpenWorkers() { gameObject.SetActive(true); Initialize(); SetSection(Section.Workers); }
     public void OpenManagers() { gameObject.SetActive(true); Initialize(); SetSection(Section.Managers); }
     public void OpenSpecialists() { gameObject.SetActive(true); Initialize(); SetSection(Section.Specialists); }
     public void Close() => gameObject.SetActive(false);
+    public void ShowWorkers() => SetSection(Section.Workers);
     public void ShowManagers() => SetSection(Section.Managers);
     public void ShowSpecialists() => SetSection(Section.Specialists);
 
@@ -173,6 +180,8 @@ public sealed class StaffPanelUI : MonoBehaviour
     {
         currentSection = section;
         if (!initialized) return;
+        workersContent.SetActive(section == Section.Workers);
+        workersTab.interactable = section != Section.Workers;
         managersContent.SetActive(section == Section.Managers);
         specialistsContent.SetActive(section == Section.Specialists);
         managersTab.interactable = section != Section.Managers;
