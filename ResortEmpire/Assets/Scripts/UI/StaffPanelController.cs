@@ -10,8 +10,7 @@ public sealed class StaffPanelController : MonoBehaviour
 
     // Card order of the panel: one Manager per building, then the two Specialists.
     // Spa has no Manager.
-    private static readonly BuildingType[] managerBuildings =
-        Array.FindAll((BuildingType[])Enum.GetValues(typeof(BuildingType)),
+    private static readonly BuildingType[] managerBuildings = Array.FindAll((BuildingType[])Enum.GetValues(typeof(BuildingType)),
             building => building.HasStaff());
     private static readonly SpecialistType[] specialists =
         (SpecialistType[])Enum.GetValues(typeof(SpecialistType));
@@ -60,7 +59,11 @@ public sealed class StaffPanelController : MonoBehaviour
         if (game != null && game.IsInitialized && game.Data.coins != shownCoins) Refresh();
     }
 
-    private void OnPhaseChanged(ResortPhase _) => Refresh();
+    private void OnPhaseChanged(ResortPhase _)
+    {
+        if (game != null && !game.CanUpgradeBuildings) { panel.Close(); return; }
+        Refresh();
+    }
 
     private void OnManagerAction(int index)
     {
