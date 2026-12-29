@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 // REPUTATION button under the top bar (in the TopBar prefab). Opens the Reputation line.
 // Greyed out while a wave runs, because Reputation only matters between waves.
@@ -11,6 +12,7 @@ public sealed class ReputationButtonUI : MonoBehaviour
     [SerializeField] private GameController gameController;
     [SerializeField] private Button button;
     [SerializeField] private ReputationPanelUI panelPrefab;
+    [SerializeField] private TMP_Text reputationValue;
 
     private ReputationPanelUI panel;
 
@@ -39,6 +41,20 @@ public sealed class ReputationButtonUI : MonoBehaviour
     public void Open()
     {
         if (PreparePanel()) panel.Open(gameController);
+    }
+    
+    private void LateUpdate()
+    {
+        if (reputationValue == null ||
+            gameController == null ||
+            !gameController.IsInitialized ||
+            gameController.Data == null)
+            return;
+
+        string value = gameController.Data.reputation.ToString();
+
+        if (reputationValue.text != value)
+            reputationValue.text = value;
     }
 
     // Opens the line, fills it up to the current Reputation and then calls `finished`.

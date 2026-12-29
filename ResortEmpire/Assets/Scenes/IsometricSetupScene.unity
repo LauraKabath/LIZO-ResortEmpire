@@ -2549,7 +2549,7 @@ MonoBehaviour:
     m_Top: 0
     m_Bottom: 0
   m_ChildAlignment: 4
-  m_Spacing: 15
+  m_Spacing: 16
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 0
@@ -3744,8 +3744,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
+  m_fontSize: 24
+  m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -11354,7 +11354,7 @@ MonoBehaviour:
   coinsValue: {fileID: 1625592354}
   energyValue: {fileID: 482284915}
   resortValueValue: {fileID: 268354821}
-  reputationValue: {fileID: 1746893476}
+  reputationValue: {fileID: 0}
   gemsValue: {fileID: 15344439}
   materialsValue: {fileID: 975266747}
   energyFormat: '{0}/{1}'
@@ -12815,7 +12815,7 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: 26
-  m_PreferredWidth: -1
+  m_PreferredWidth: 140
   m_PreferredHeight: 26
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
@@ -12867,8 +12867,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
+  m_fontSize: 24
+  m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -15241,8 +15241,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
+  m_fontSize: 24
+  m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -16941,17 +16941,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 5011093938868433762, guid: 2121598071b50a74cab9ee8728e5f051, type: 3}
   m_PrefabInstance: {fileID: 9116191843999411173}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1746893476 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6491039620560286622, guid: e228d6ac97ec77a45b8078c7e97b2369, type: 3}
-  m_PrefabInstance: {fileID: 1625592343}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
 --- !u!114 &1765913532 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1810507630137351738, guid: 816dc304f1bc42247b1bb7546d478a6d, type: 3}
