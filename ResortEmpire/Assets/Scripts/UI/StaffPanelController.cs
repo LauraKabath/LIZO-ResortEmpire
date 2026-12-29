@@ -9,8 +9,9 @@ public sealed class StaffPanelController : MonoBehaviour
     [SerializeField] private GameController game;
 
     // Card order of the panel: one Manager per building, then the two Specialists.
-    private static readonly BuildingType[] managerBuildings =
-        (BuildingType[])Enum.GetValues(typeof(BuildingType));
+    // Spa has no Manager.
+    private static readonly BuildingType[] managerBuildings = Array.FindAll((BuildingType[])Enum.GetValues(typeof(BuildingType)),
+            building => building.HasStaff());
     private static readonly SpecialistType[] specialists =
         (SpecialistType[])Enum.GetValues(typeof(SpecialistType));
 
