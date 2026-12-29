@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,6 +18,28 @@ public sealed class VIPResultPresentation
     public int CurrentReputation;
     public string NextUnlockName;
     public int NextUnlockReputation;
+
+    // Finalization guarantees that every regular request has been completed.
+    public static VIPResultPresentation FromVisit(VIPGuestDefinition guest, VIPVisitResult result,
+        int currentEnergy, int maxEnergy, int currentReputation, ReputationMilestones milestones)
+    {
+        if (guest == null) throw new ArgumentNullException(nameof(guest));
+        if (result == null) throw new ArgumentNullException(nameof(result));
+        int regularCount = guest.requests.Count(request => !request.isBonus);
+        var next = milestones == null ? null : milestones.GetSorted().FirstOrDefault(
+            milestone => milestone.unlocksBuilding &&
+                milestone.requiredReputation > (long)currentReputation + result.reputation);
+        return new VIPResultPresentation
+        {
+            GuestId = guest.id, GuestName = guest.displayName,
+            Stars = result.stars, CompletedRequests = regularCount, TotalRequests = regularCount,
+            BonusCompleted = result.bonusCompleted, SatisfactionPercent = result.satisfactionPercent,
+            Coins = result.coins, Energy = Math.Min(result.energy, Math.Max(0, maxEnergy - currentEnergy)),
+            Materials = result.materials, Gems = result.gems, ResortValue = result.resortValue,
+            Reputation = result.reputation, CurrentReputation = currentReputation,
+            NextUnlockName = next?.title, NextUnlockReputation = next?.requiredReputation ?? 0
+        };
+    }
 }
 
 [DisallowMultipleComponent]
@@ -33,6 +56,7 @@ public sealed class VIPResultPanelUI : MonoBehaviour
     private Func<bool> claim;
     private Sprite currentPortrait;
     private bool claiming;
+    public bool IsOpen => gameObject.activeInHierarchy;
 
     private void Awake()
     {
@@ -75,7 +99,7 @@ public sealed class VIPResultPanelUI : MonoBehaviour
         gemsText.text = $"+{result.Gems} Gems";
         resortValueText.text = $"+{result.ResortValue} Resort Value";
         reputationText.text = $"+{result.Reputation} Reputation";
-        int projected = result.CurrentReputation + result.Reputation;
+        long projected = (long)result.CurrentReputation + result.Reputation;
         progressText.text = string.IsNullOrEmpty(result.NextUnlockName)
             ? $"Reputation after claim: {projected}"
             : $"Reputation after claim: {projected} / {result.NextUnlockReputation} - {result.NextUnlockName}";
