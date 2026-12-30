@@ -411,7 +411,7 @@ public sealed class GameController : MonoBehaviour
     private void AnnounceRestoredState()
     {
         if (Phase == ResortPhase.WAVE_COMPLETE && rewardClaimed && IsFinalWave)
-            FinalWaveRewardsClaimed?.Invoke();
+            FinishFinalWave();
         else if (Phase == ResortPhase.AWAITING_WAVE && upgradeSuggestionPending && LastUpgradeSuggestion != null)
             UpgradeSuggestionReady?.Invoke(LastUpgradeSuggestion);
     }
@@ -982,6 +982,7 @@ public sealed class GameController : MonoBehaviour
     // Raised after a wave or VIP claim that added Reputation.
     public event Action<int> ReputationChanged;
     public bool IsVIPAvailable => IsInitialized && vipService != null;
+    public event Action<string> FinalVIPRewardsPending;
 
     public int ClaimedWaveCount => IsInitialized
         ? VIPService.GetClaimedWaveCount(Data.nextWaveNumber, Phase, rewardClaimed) : 0;
@@ -1071,7 +1072,7 @@ public sealed class GameController : MonoBehaviour
 
     public bool TryClaimVIPRewards(string guestId, out string error)
     {
-        if (!CanManageVIPVisit)
+        if (!CanManageVIPVisit && !(IsVIPAvailable && FinalWaveRewardsAreClaimed))
         {
             error = "VIP rewards are unavailable.";
             return false;
@@ -1615,15 +1616,41 @@ public sealed class GameController : MonoBehaviour
     public void FinishFinalWave()
     {
         if (!EnsureReady()) return;
-        if (Phase != ResortPhase.WAVE_COMPLETE || !rewardClaimed || !IsFinalWave)
+
+        if (!FinalWaveRewardsAreClaimed)
         {
-            Debug.LogWarning("Claim the rewards of the last configured wave before finishing.", this);
+            Debug.LogWarning(
+                "Claim the rewards of the last configured wave before finishing.",
+                this);
             return;
         }
 
-        Debug.Log($"Final wave {Data.nextWaveNumber} finished. No further wave is configured.", this);
+        // Present all finalized VIP visits before ending the game.
+        if (IsVIPAvailable)
+        {
+            VIPOfferData pending = Data.vip.offers.Find(
+                offer => offer.visitFinalized &&
+                         !offer.rewardsClaimed &&
+                         offer.result != null);
+
+            if (pending != null)
+            {
+                FinalVIPRewardsPending?.Invoke(pending.guestId);
+                return;
+            }
+        }
+
+        Debug.Log(
+            $"Final wave {Data.nextWaveNumber} finished. " +
+            "No further wave is configured.", this);
+
         FinalWaveRewardsClaimed?.Invoke();
     }
+    
+    public bool FinalWaveRewardsAreClaimed =>
+        IsFinalWave &&
+        Phase == ResortPhase.WAVE_COMPLETE &&
+        rewardClaimed;
 
     [ContextMenu("Wave/Claim Rewards Only (Test)")]
     public void ClaimRewardsForTesting()

@@ -69,10 +69,25 @@ public sealed class VIPPresentationSmokeTest : MonoBehaviour
                     state = VIPRequestState.COMPLETED, qualityPercent = 100
                 }) == "Quality: 100%");
             VIPVisitResult result = VIPService.CalculateVisitResult(195, 0, false);
-            string rewardSummary = VIPPanelUI.FormatVisitRewardSummary(result, 1);
-            Check("Reward summary shows actual capped Energy and Reputation",
-                rewardSummary.Contains("Coins +120") && rewardSummary.Contains("Energy +1") &&
-                rewardSummary.Contains("Rep +15"));
+            VIPResultPresentation presentation = VIPResultPresentation.FromVisit(
+                catalog.GetGuest("travel_blogger"), result, 49, 50, 29,
+                Resources.Load<ReputationMilestones>("ReputationMilestones"));
+            Check("VIP result uses finalized guest, rating and completed regular requests",
+                presentation.GuestId == "travel_blogger" && presentation.GuestName == "Travel Blogger" &&
+                presentation.Stars == result.stars && presentation.SatisfactionPercent == result.satisfactionPercent &&
+                presentation.CompletedRequests == 3 && presentation.TotalRequests == 3 &&
+                presentation.BonusCompleted == result.bonusCompleted);
+            Check("VIP result presents all rewards and caps Energy to actual available space",
+                presentation.Coins == result.coins && presentation.Energy == 1 &&
+                presentation.Materials == result.materials && presentation.Gems == result.gems &&
+                presentation.ResortValue == result.resortValue && presentation.Reputation == result.reputation &&
+                presentation.CurrentReputation == 29);
+            Check("VIP result points to the next milestone after the projected Reputation",
+                presentation.NextUnlockName == "Spa" && presentation.NextUnlockReputation == 45);
+            VIPResultPresentation fullEnergy = VIPResultPresentation.FromVisit(
+                catalog.GetGuest("travel_blogger"), result, 50, 50, 100, null);
+            Check("VIP result displays zero Energy at cap and supports missing milestones",
+                fullEnergy.Energy == 0 && string.IsNullOrEmpty(fullEnergy.NextUnlockName));
             Check("Completed request does not suggest paying Materials again",
                 VIPPanelUI.FormatBoardConditions(VIPRequestState.COMPLETED, def, null) == "Request completed");
             Check("In-progress request does not suggest paying Materials again",

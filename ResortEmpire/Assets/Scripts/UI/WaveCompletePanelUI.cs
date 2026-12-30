@@ -84,7 +84,11 @@ public sealed class WaveCompletePanelUI : MonoBehaviour
     private void OnEnable()
     {
         if (gameController != null)
+        {
             gameController.PhaseChanged += HandlePhaseChanged;
+            gameController.FinalVIPRewardsPending +=
+                HideForFinalVIPRewards;
+        }
     }
 
     private void Start()
@@ -97,7 +101,11 @@ public sealed class WaveCompletePanelUI : MonoBehaviour
     private void OnDisable()
     {
         if (gameController != null)
+        {
             gameController.PhaseChanged -= HandlePhaseChanged;
+            gameController.FinalVIPRewardsPending -=
+                HideForFinalVIPRewards;
+        }
     }
 
     private void HandlePhaseChanged(ResortPhase phase)
@@ -105,7 +113,7 @@ public sealed class WaveCompletePanelUI : MonoBehaviour
         if (panelRoot == null)
             return;
 
-        if (phase != ResortPhase.WAVE_COMPLETE)
+        if (phase != ResortPhase.WAVE_COMPLETE || (gameController != null && gameController.FinalWaveRewardsAreClaimed))
         {
             panelRoot.SetActive(false);
             return;
@@ -210,5 +218,11 @@ public sealed class WaveCompletePanelUI : MonoBehaviour
             materialsRewardIcon.SetActive(showMaterials);
 
         panelRoot.SetActive(true);
+    }
+    
+    private void HideForFinalVIPRewards(string guestId)
+    {
+        if (panelRoot != null)
+            panelRoot.SetActive(false);
     }
 }

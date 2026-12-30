@@ -36,6 +36,10 @@ public sealed class VIPPanelUI : MonoBehaviour
     [SerializeField] private GameObject modal;
     [SerializeField] private RectTransform panel;
     [SerializeField] private Button closeButton;
+    [Tooltip("Optional existing result panel in the scene.")]
+    [SerializeField] private VIPResultPanelUI resultPanel;
+    [Tooltip("Used if no result panel is already present in the scene.")]
+    [SerializeField] private VIPResultPanelUI resultPanelPrefab;
 
     [Header("Adaptive panel sizing (Canvas units)")]
     [SerializeField] private Vector2 minPanelSize = new Vector2(900f, 620f);
@@ -118,6 +122,9 @@ public sealed class VIPPanelUI : MonoBehaviour
         }
         CreateVisitAction();
         CreatePortraits();
+        if (resultPanel == null)
+            resultPanel = FindFirstObjectByType<VIPResultPanelUI>(FindObjectsInactive.Include);
+        if (resultPanel != null) resultPanel.Close();
     }
 
     private void CreateBoostButton(RequestRow row, int index)
@@ -181,15 +188,92 @@ public sealed class VIPPanelUI : MonoBehaviour
 
     private void VisitAction()
     {
-        if (!CanShow || !showingRequests || selectedGuest == null) return;
+        if (!CanShow || !showingRequests || selectedGuest == null)
+            return;
+
         string guestId = selectedGuest;
-        string error;
-        if (game.IsVIPVisitFinalized(guestId))
+
+        if (!game.IsVIPVisitFinalized(guestId) &&
+            !game.TryFinalizeVIPVisit(guestId, out string error))
         {
-            if (!game.TryClaimVIPRewards(guestId, out error)) ShowActionError(error);
-        }
-        else if (!game.TryFinalizeVIPVisit(guestId, out error))
             ShowActionError(error);
+            return;
+        }
+        // Defer the results until the regular wave ends.
+        if (game.Phase == ResortPhase.WAVE_ACTIVE)
+        {
+            Close();
+            return;
+        }
+
+        if (!TryShowResult(guestId))
+            ShowActionError(
+                "VIP result panel is unavailable. Rewards are saved.");
+    }
+
+    private bool TryShowResult(string guestId)
+    {
+        if (game == null ||
+            !game.IsVIPAvailable ||
+            (game.Phase != ResortPhase.AWAITING_WAVE &&
+             !game.FinalWaveRewardsAreClaimed) ||
+            game.AreVIPRewardsClaimed(guestId))
+            return false;
+        VIPVisitResult result = game.GetVIPVisitResult(guestId);
+        VIPGuestDefinition guest = game.GetVIPGuestDefinition(guestId);
+        if (result == null || guest == null) return false;
+
+        if (resultPanel == null)
+        {
+            resultPanel = FindFirstObjectByType<VIPResultPanelUI>(FindObjectsInactive.Include);
+            if (resultPanel == null && resultPanelPrefab != null)
+            {
+                SafeArea safeArea = GetComponentInParent<SafeArea>();
+                Transform parent = safeArea != null ? safeArea.transform : transform.parent;
+                resultPanel = Instantiate(resultPanelPrefab, parent, false);
+            }
+        }
+        if (resultPanel == null) return false;
+
+        // A scene instance must not be hidden with the Request Board.
+        if (resultPanel.transform.IsChildOf(modal.transform))
+            resultPanel.transform.SetParent(transform.parent, false);
+
+        var presentation = VIPResultPresentation.FromVisit(
+            guest, result, game.Data.energy, game.MaxEnergy, game.Data.reputation, game.Milestones);
+        resultPanel.Show(presentation, () =>
+        {
+            if (game.TryClaimVIPRewards(guestId, out string claimError))
+            {
+                if (game.FinalWaveRewardsAreClaimed)
+                    StartCoroutine(ContinueFinalWaveAfterClaim());
+
+                return true;
+            }
+
+            Debug.LogWarning("VIP rewards: " + claimError, this);
+            return false;
+        });
+        Close();
+        return true;
+    }
+    
+    private System.Collections.IEnumerator ContinueFinalWaveAfterClaim()
+    {
+        // Wait until the current VIP Result Panel closes.
+        yield return null;
+
+        if (game != null && game.FinalWaveRewardsAreClaimed)
+            game.FinishFinalWave();
+    }
+    
+    private void HandleFinalVIPRewards(string guestId)
+    {
+        if (!TryShowResult(guestId))
+        {
+            Debug.LogError(
+                "Unable to display final VIP rewards.", this);
+        }
     }
 
     private bool ReferencesValid()
@@ -250,9 +334,14 @@ public sealed class VIPPanelUI : MonoBehaviour
     private void OnDisable()
     {
         if (subscribedGame != null)
+        {
             subscribedGame.VIPChanged -= Refresh;
+            subscribedGame.FinalVIPRewardsPending -=
+                HandleFinalVIPRewards;
+        }
         subscribedGame = null;
         if (modal != null) modal.SetActive(false);
+        if (resultPanel != null) resultPanel.Close();
     }
 
     private void OnDestroy()
@@ -263,11 +352,23 @@ public sealed class VIPPanelUI : MonoBehaviour
 
     private void Subscribe()
     {
-        if (game == null) game = FindFirstObjectByType<GameController>();
-        if (game == null || subscribedGame == game) return;
-        if (subscribedGame != null) subscribedGame.VIPChanged -= Refresh;
+        if (game == null)
+            game = FindFirstObjectByType<GameController>();
+
+        if (game == null || subscribedGame == game)
+            return;
+
+        if (subscribedGame != null)
+        {
+            subscribedGame.VIPChanged -= Refresh;
+            subscribedGame.FinalVIPRewardsPending -=
+                HandleFinalVIPRewards;
+        }
+
         subscribedGame = game;
+
         game.VIPChanged += Refresh;
+        game.FinalVIPRewardsPending += HandleFinalVIPRewards;
     }
 
     private bool CanShow =>
@@ -276,20 +377,24 @@ public sealed class VIPPanelUI : MonoBehaviour
 
     public void Open()
     {
-        if (!CanShow) return;
+        if (!CanShow || (resultPanel != null && resultPanel.IsOpen)) return;
         Refresh();
         if (offers.Count == 0 && accepted.Count == 0) return;
         VIPGuestDefinition pendingResult = accepted.FirstOrDefault(guest => game.IsVIPVisitFinalized(guest.id));
         showingRequests = accepted.Count > 0;
         if (pendingResult != null)
+        {
             selectedGuest = pendingResult.id;
+            if (TryShowResult(selectedGuest)) return;
+        }
         modal.SetActive(true);
         FitPanel();
         Render();
     }
 
     public void Close() => modal.SetActive(false);
-    public bool IsOpen => modal != null && modal.activeSelf;
+    public bool IsOpen => (modal != null && modal.activeInHierarchy) ||
+        (resultPanel != null && resultPanel.IsOpen);
 
     private void SelectTab(bool requests)
     {
@@ -338,6 +443,12 @@ public sealed class VIPPanelUI : MonoBehaviour
                 if (guest != null && game.GetVIPOfferState(guest.id) == VIPOfferState.ACCEPTED &&
                     !game.AreVIPRewardsClaimed(guest.id) && seen.Add(guest.id)) accepted.Add(guest);
             }
+        }
+        // A normal wave's result has priority. The finalized VIP result remains saved
+        // and can be reopened after the wave rewards are claimed.
+        if (!CanShow && (game == null || !game.FinalWaveRewardsAreClaimed) && resultPanel != null && resultPanel.IsOpen)
+        {
+            resultPanel.Close();
         }
         bool visible = CanShow && (offers.Count > 0 || accepted.Count > 0);
         openButton.gameObject.SetActive(visible);
@@ -462,8 +573,9 @@ public sealed class VIPPanelUI : MonoBehaviour
         bonusHint.text = canFinish ? (bonusComplete ? "Bonus completed. Finish the visit." : "FINISH skips the optional bonus.") :
             bonusUnlocked ? "Bonus request unlocked." : "Bonus unlocks after all 3 regular requests.";
         visitAction.gameObject.SetActive(canFinish || finalized);
-        visitAction.interactable = canFinish || finalized;
-        visitActionLabel.text = finalized ? "CLAIM" : "FINISH";
+        bool resultsDeferred = finalized && game.Phase == ResortPhase.WAVE_ACTIVE;
+        visitAction.interactable = canFinish || (finalized && !resultsDeferred);
+        visitActionLabel.text = finalized ? "RESULTS" : "FINISH";
         visitFooterLayout.minHeight = visitFooterLayout.preferredHeight = canFinish || finalized ? 46f : 24f;
         executionHint.gameObject.SetActive(true);
         displayedEnergy = game.Data.energy;
@@ -472,9 +584,10 @@ public sealed class VIPPanelUI : MonoBehaviour
         {
             guestInfo.text = $"3 / 3 requests | {result.stars}/5 stars | {result.satisfactionPercent}% satisfaction\n" +
                 (result.bonusCompleted ? "Bonus completed." : "Bonus not completed.");
-            bonusHint.text = $"Reputation after claim: {(long)game.Data.reputation + result.reputation}";
-            int awardedEnergy = Math.Min(result.energy, Math.Max(0, game.MaxEnergy - game.Data.energy));
-            executionHint.text = FormatVisitRewardSummary(result, awardedEnergy);
+            bonusHint.text = "VIP visit completed.";
+            executionHint.text = resultsDeferred
+                ? "Rewards available after the wave."
+                : "Open RESULTS to claim your rewards.";
         }
         for (int i = 0; i < requestRows.Length; i++)
         {
@@ -582,9 +695,7 @@ public sealed class VIPPanelUI : MonoBehaviour
         if (definition.requiresSpa) parts.Add("Spa");
         return string.Join("  |  ", parts);
     }
-
-    public static string FormatVisitRewardSummary(VIPVisitResult result, int awardedEnergy) =>
-        $"Coins +{result.coins} | Energy +{awardedEnergy} | Mat +{result.materials} | Gems +{result.gems} | Value +{result.resortValue} | Rep +{result.reputation}";
+    
 
     public static string FormatExecutionConditions(VIPRequest request)
     {

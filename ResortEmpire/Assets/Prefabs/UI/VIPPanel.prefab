@@ -51,6 +51,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VIPPanelUI
   game: {fileID: 0}
+  resultPanel: {fileID: 0}
+  resultPanelPrefab: {fileID: 3094599409653150061, guid: 6e41e41972e546bba2632bf2761e65f4, type: 3}
   openButton: {fileID: 7000000000000000007}
   openLabel: {fileID: 7000000000000000011}
   modal: {fileID: 7000000000000000012}
