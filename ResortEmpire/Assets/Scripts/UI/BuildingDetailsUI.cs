@@ -175,6 +175,9 @@ public sealed class BuildingDetailsUI : MonoBehaviour
 
     private void DismissOutside(Vector2 screenPosition)
     {
+        // Taps on the video screen must not close the popup it was opened from.
+        if (gameController != null && gameController.IsRewardedVideoOpen) return;
+
         if (purchasePopup != null && purchasePopup.gameObject.activeSelf &&
             !RectTransformUtility.RectangleContainsScreenPoint(purchasePopup.PopupRect, screenPosition, null))
             purchasePopup.Hide();

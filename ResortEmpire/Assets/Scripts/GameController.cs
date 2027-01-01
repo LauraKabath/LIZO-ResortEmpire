@@ -98,6 +98,9 @@ public sealed class GameController : MonoBehaviour
     private WaveCatalog waveCatalog;
     private VIPCatalog vipCatalog;
     private ReputationMilestones reputationMilestones;
+    private RewardedVideoSettings rewardedVideoSettings;
+    private RewardedAdManager rewardedAd; // Null while the video screen is closed.
+    private bool rewardedVideoPausedWave;
     private VIPService vipService;
     private WaveSimulation waveSimulation;
     private bool upgradeSuggestionOpen;
@@ -199,6 +202,98 @@ public sealed class GameController : MonoBehaviour
         int before = Data.energy;
         Data.energy = Mathf.Min(Data.energy + Mathf.Max(0, amount), maxEnergy);
         return Data.energy - before;
+    }
+
+    // ---------- Rewarded video ----------
+    // Always the player's choice and never needed to continue. Settings: Resources/RewardedVideoSettings.
+
+    public bool IsRewardedVideoOpen => rewardedAd != null;
+
+    // The reward offered on the BOOST buttons. Null when the settings are missing.
+    public ResourceReward BoostVideoReward => rewardedVideoSettings != null ? rewardedVideoSettings.BoostReward : null;
+
+    // True when only missing Energy stops a boost of this building, so the BOOST button offers the video.
+    public bool CanOfferBoostVideo(BuildingType type)
+    {
+        if (!IsInitialized || rewardedVideoSettings == null || IsRewardedVideoOpen) return false;
+        if (Phase != ResortPhase.WAVE_ACTIVE || waveSimulation == null || waveSimulation.Data.isComplete) return false;
+        if (Data.energy >= energyBoostCost || waveSimulation.HasUsedEnergyBoost(type)) return false;
+        BuildingData building = Data.GetBuilding(type);
+        return building != null && building.owned;
+    }
+
+    public bool TryOpenBoostVideo(BuildingType type, out string error)
+    {
+        if (!CanOfferBoostVideo(type))
+        {
+            error = "The video is offered only when Energy is missing for a boost.";
+            return false;
+        }
+
+        return TryOpenRewardedVideo(rewardedVideoSettings.BoostReward, out error);
+    }
+
+    // Opens the video screen for any reward. A running wave waits until the screen closes.
+    public bool TryOpenRewardedVideo(ResourceReward reward, out string error)
+    {
+        if (!EnsureReady() || rewardedVideoSettings == null || rewardedVideoSettings.ScreenPrefab == null)
+        {
+            error = "The rewarded video is not set up.";
+            return false;
+        }
+        if (IsRewardedVideoOpen)
+        {
+            error = "A rewarded video is already open.";
+            return false;
+        }
+        if (reward == null || reward.Amount < 1)
+        {
+            error = "Invalid reward.";
+            return false;
+        }
+
+        var ad = new DemoRewardedAd(rewardedVideoSettings.LoadingSeconds, rewardedVideoSettings.VideoSeconds,
+            rewardedVideoSettings.SimulatedResult);
+        rewardedAd = new RewardedAdManager(ad, reward, AddResources);
+        rewardedVideoPausedWave = session.TryPauseWave();
+        Instantiate(rewardedVideoSettings.ScreenPrefab).Open(this, rewardedAd, rewardedVideoSettings);
+        error = null;
+        return true;
+    }
+
+    // Adds one resource to the resort and saves. Nothing changes when it fails.
+    public bool AddResources(RewardType type, int amount, out string error)
+    {
+        if (!EnsureReady())
+        {
+            error = "The game is not initialized.";
+            return false;
+        }
+
+        int previousReputation = Data.reputation;
+        if (!new ResourceReward(type, amount).TryAddTo(Data, maxEnergy, out int added, out error)) return false;
+
+        HandleReputationGained(previousReputation);
+        RequestSave($"{type} added");
+        RefreshVIPRequests(true);
+        Debug.Log($"Added {added} {type}.", this);
+        return true;
+    }
+
+    // Called when the screen closes, with or without the reward. The wave continues where it stopped.
+    public void CloseRewardedVideo()
+    {
+        if (rewardedAd == null) return;
+        rewardedAd = null;
+        if (rewardedVideoPausedWave) session.TryResumeWave();
+        rewardedVideoPausedWave = false;
+    }
+
+    private void LoadRewardedVideoSettings()
+    {
+        rewardedVideoSettings = Resources.Load<RewardedVideoSettings>("RewardedVideoSettings");
+        if (rewardedVideoSettings == null)
+            Debug.LogWarning("Resources/RewardedVideoSettings is missing: no rewarded video is offered.", this);
     }
 
     // ---------- Sudden Rush ----------
@@ -568,6 +663,7 @@ public sealed class GameController : MonoBehaviour
 
             LoadVIPCatalog();
             LoadReputationMilestones();
+            LoadRewardedVideoSettings();
 
             // Continue the save, or start a new game (which then replaces the save).
             GameSaveData save = ChooseStartingSave();
