@@ -42,6 +42,7 @@ public sealed class WaveNeedsPanel : MonoBehaviour
         Hidden,
         Ready,     // can be used now
         Blocked,   // relevant, but not now (not enough Energy, wave paused)
+        WatchVideo, // too little Energy: the button offers the rewarded video instead
         Active     // running on this building
     }
 
@@ -69,6 +70,8 @@ public sealed class WaveNeedsPanel : MonoBehaviour
     [Tooltip("{0} is the Energy cost.")]
     [SerializeField] private string boostReadyFormat = "BOOST {0}";
     [SerializeField] private string boostActiveLabel = "BOOSTED";
+    [Tooltip("Shown instead of BOOST while the player has too little Energy. {0} is the reward amount.")]
+    [SerializeField] private string watchVideoFormat = "WATCH AD +{0}";
 
     [Header("Worker allocation")]
     [SerializeField] private WorkerAllocationPanelUI workerAllocationPanel;
@@ -255,8 +258,13 @@ public sealed class WaveNeedsPanel : MonoBehaviour
         ServiceLoad load = game != null && game.ServiceLoad != null ? game.ServiceLoad.Get(need) : null;
         if (load == null) return;
 
-        if (!game.TryActivateEnergyBoost(load.Building, out string error))
-            Debug.LogWarning(error, this);
+        bool success;
+        string error;
+        if (game.CanOfferBoostVideo(load.Building))
+            success = game.TryOpenBoostVideo(load.Building, out error);
+        else
+            success = game.TryActivateEnergyBoost(load.Building, out error);
+        if (!success) Debug.LogWarning(error, this);
 
         foreach (Row row in rows)
             if (row.need == need) row.shownBoost = BoostView.Unknown; // redraw the button now
@@ -278,7 +286,9 @@ public sealed class WaveNeedsPanel : MonoBehaviour
 
         // Energy is checked first: the block reason builds a new string when Energy is short,
         // and this runs every frame.
-        if (game.Data == null || game.Data.energy < game.EnergyBoostCost) return BoostView.Blocked;
+        if (game.Data == null) return BoostView.Blocked;
+        if (game.CanOfferBoostVideo(load.Building)) return BoostView.WatchVideo;
+        if (game.Data.energy < game.EnergyBoostCost) return BoostView.Blocked;
         return game.GetEnergyBoostBlockReason(load.Building) == null ? BoostView.Ready : BoostView.Blocked;
     }
 
@@ -286,12 +296,17 @@ public sealed class WaveNeedsPanel : MonoBehaviour
     {
         if (row.boostButton == null) return;
 
-        bool show = view == BoostView.Ready || view == BoostView.Blocked || view == BoostView.Active;
+        bool show = view == BoostView.Ready || view == BoostView.Blocked || view == BoostView.Active ||
+                    view == BoostView.WatchVideo;
         if (row.boostButton.gameObject.activeSelf != show) row.boostButton.gameObject.SetActive(show);
         if (!show) return;
 
-        row.boostButton.interactable = view == BoostView.Ready;
-        if (row.boostLabel != null)
+        row.boostButton.interactable = view == BoostView.Ready || view == BoostView.WatchVideo;
+        if (row.boostLabel == null) return;
+
+        if (view == BoostView.WatchVideo)
+            row.boostLabel.text = string.Format(watchVideoFormat, game.BoostVideoReward.Amount);
+        else
             row.boostLabel.text = view == BoostView.Active
                 ? boostActiveLabel
                 : string.Format(boostReadyFormat, game.EnergyBoostCost);

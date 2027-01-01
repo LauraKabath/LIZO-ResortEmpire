@@ -19,6 +19,8 @@ public sealed class BuildingPopupView : MonoBehaviour
     [Header("Energy boost")]
     [SerializeField] private Button speedUpButton;
     [SerializeField] private TMP_Text speedUpLabel;
+    [Tooltip("Shown instead of BOOST while the player has too little Energy. {0} is the reward amount.")]
+    [SerializeField] private string watchVideoFormat = "WATCH AD +{0}";
     [SerializeField] private GameObject boostIndicator;   
     [SerializeField] private TMP_Text boostRemainingText;
 
@@ -121,8 +123,15 @@ public sealed class BuildingPopupView : MonoBehaviour
     private void OnSpeedUpClicked()
     {
         if (boostGame == null) return;
-        if (!boostGame.TryActivateEnergyBoost(boostType, out string error))
-            Debug.LogWarning(error, this);
+
+        bool success;
+        string error;
+        if (boostGame.CanOfferBoostVideo(boostType))
+            success = boostGame.TryOpenBoostVideo(boostType, out error);
+        else
+            success = boostGame.TryActivateEnergyBoost(boostType, out error);
+        if (!success) Debug.LogWarning(error, this);
+
         RefreshEnergyBoost();
     }
 
@@ -135,12 +144,14 @@ public sealed class BuildingPopupView : MonoBehaviour
         bool boosted = waveActive && boostGame.IsEnergyBoostActive(boostType);
         // null = da sa pouzit (stav, energia, raz za vlnu, vlastnena budova)
         bool canBoost = waveActive && boostGame.GetEnergyBoostBlockReason(boostType) == null;
+        // Chyba iba energia: tlacidlo namiesto toho ponukne video.
+        bool offerVideo = boostGame.CanOfferBoostVideo(boostType);
 
         if (speedUpButton != null)
         {
             if (speedUpButton.gameObject.activeSelf != waveActive)
                 speedUpButton.gameObject.SetActive(waveActive);
-            speedUpButton.interactable = canBoost;
+            speedUpButton.interactable = canBoost || offerVideo;
         }
 
         if (speedUpLabel != null)
@@ -148,6 +159,7 @@ public sealed class BuildingPopupView : MonoBehaviour
             string label = boostGame.HasUsedEnergyBoost(boostType)
                 ? "BOOSTED"
                 : $"BOOST {boostGame.EnergyBoostCost}";
+            if (offerVideo) label = string.Format(watchVideoFormat, boostGame.BoostVideoReward.Amount);
             if (speedUpLabel.text != label) speedUpLabel.text = label;
         }
 

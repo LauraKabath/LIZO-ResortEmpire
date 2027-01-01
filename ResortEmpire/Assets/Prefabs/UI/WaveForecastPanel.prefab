@@ -1422,7 +1422,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 320, y: -170.28}
+  m_AnchoredPosition: {x: 320, y: -194.28}
   m_SizeDelta: {x: 600, y: 0}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &8266236288431131512
@@ -1939,7 +1939,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 640, y: 739.28}
+  m_SizeDelta: {x: 640, y: 0}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &7078640253717812030
 CanvasRenderer:
@@ -2344,6 +2344,9 @@ MonoBehaviour:
   panelRoot: {fileID: 6862221178858881802}
   expandedPanel: {fileID: 5388714205358489281}
   collapsedTab: {fileID: 2520015642304724199}
+  buttonsBelow: {fileID: 0}
+  gapAboveButtons: 12
+  minScale: 0.6
   rows:
   - need: 0
     root: {fileID: 1749160786222200396}
